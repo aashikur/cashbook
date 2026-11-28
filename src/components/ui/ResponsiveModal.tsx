@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, X } from "lucide-react";
 
@@ -42,6 +42,7 @@ export interface ResponsiveModalProps {
  * - Portals to document.body at z-50 (prevents AppHeader/BottomNav stacking leaks)
  * - Full-screen native view on mobile (< 640px) with sticky header & scrollable body
  * - Centered elevated dialog on desktop (sm:+)
+ * - Syncs with browser history so Android Back & edge-swipe gestures close the modal
  */
 export default function ResponsiveModal({
   isOpen,
@@ -58,6 +59,9 @@ export default function ResponsiveModal({
   children,
 }: ResponsiveModalProps) {
   const [mounted, setMounted] = useState(false);
+  const modalId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     setMounted(true);
@@ -67,16 +71,41 @@ export default function ResponsiveModal({
     if (!isOpen) return;
     acquireBodyScrollLock();
 
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+    let closedByPopState = false;
+
+    // Push a lightweight history entry so Android Back / edge-swipe closes the modal
+    if (window.history.state?.responsiveModalId !== modalId) {
+      window.history.pushState(
+        { ...(window.history.state || {}), responsiveModalId: modalId },
+        ""
+      );
     }
+
+    function handlePopState() {
+      if (window.history.state?.responsiveModalId !== modalId) {
+        closedByPopState = true;
+        onCloseRef.current();
+      }
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onCloseRef.current();
+    }
+
+    window.addEventListener("popstate", handlePopState);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      window.removeEventListener("popstate", handlePopState);
       document.removeEventListener("keydown", handleKeyDown);
       releaseBodyScrollLock();
+
+      // Clean up the pushed history entry if closed via X / Back button / Save
+      if (!closedByPopState && window.history.state?.responsiveModalId === modalId) {
+        window.history.back();
+      }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, modalId]);
 
   if (!isOpen || !mounted) return null;
 
@@ -128,12 +157,12 @@ export default function ResponsiveModal({
 
           <div className="flex items-center gap-1 shrink-0">
             {headerExtra}
-            {/* Desktop Close X */}
+            {/* Right-side Close X (accessible on both mobile and desktop) */}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="hidden sm:flex relative w-10 h-10 -mr-2 rounded-full text-txt-muted hover:text-txt-main hover:bg-subtle active:scale-95 items-center justify-center transition-all cursor-pointer touch-manipulation before:absolute before:-inset-1 before:content-['']"
+              className="flex relative w-10 h-10 -mr-2 rounded-full text-txt-muted hover:text-txt-main hover:bg-subtle active:scale-95 items-center justify-center transition-all cursor-pointer touch-manipulation before:absolute before:-inset-1 before:content-['']"
             >
               <X size={18} />
             </button>

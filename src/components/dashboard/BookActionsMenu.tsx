@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Archive, Info, Settings } from "lucide-react";
+import { Archive, Edit2, Info, Trash2 } from "lucide-react";
 
 interface BookActionsMenuProps {
   isOpen: boolean;
@@ -9,6 +9,8 @@ interface BookActionsMenuProps {
   canEdit: boolean;
   onOpenInfo: () => void;
   onOpenEdit: () => void;
+  onArchive?: () => void;
+  onDelete?: () => void;
   positionClass?: string;
 }
 
@@ -21,6 +23,8 @@ export default function BookActionsMenu({
   canEdit,
   onOpenInfo,
   onOpenEdit,
+  onArchive,
+  onDelete,
   positionClass = "right-0 top-full mt-1.5",
 }: BookActionsMenuProps) {
   if (!isOpen) return null;
@@ -55,20 +59,37 @@ export default function BookActionsMenu({
             }}
             className="w-full min-h-[48px] flex items-center gap-3 px-4 py-2 text-xs font-semibold text-txt-main hover:bg-subtle transition-colors text-left cursor-pointer touch-manipulation"
           >
-            <Settings size={16} className="text-txt-secondary shrink-0" />
-            <span>Edit Book Details</span>
+            <Edit2 size={16} className="text-txt-secondary shrink-0" />
+            <span>Edit Book</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenEdit();
-            }}
-            className="w-full min-h-[48px] flex items-center gap-3 px-4 py-2 text-xs font-semibold text-txt-main hover:bg-subtle transition-colors text-left cursor-pointer touch-manipulation"
-          >
-            <Archive size={16} className="text-txt-secondary shrink-0" />
-            <span>Archive / Delete</span>
-          </button>
+
+          {onArchive && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onArchive();
+              }}
+              className="w-full min-h-[48px] flex items-center gap-3 px-4 py-2 text-xs font-semibold text-txt-main hover:bg-subtle transition-colors text-left cursor-pointer touch-manipulation"
+            >
+              <Archive size={16} className="text-amber-600 shrink-0" />
+              <span>Archive Book</span>
+            </button>
+          )}
+
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDelete();
+              }}
+              className="w-full min-h-[48px] flex items-center gap-3 px-4 py-2 text-xs font-semibold text-cash-out hover:bg-cash-out-light transition-colors text-left cursor-pointer touch-manipulation"
+            >
+              <Trash2 size={16} className="shrink-0" />
+              <span>Delete Book</span>
+            </button>
+          )}
         </>
       )}
     </div>

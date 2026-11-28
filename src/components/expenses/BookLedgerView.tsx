@@ -10,6 +10,7 @@ import { useAppStore } from "@/store/app-store";
 import { useOrgPermissions } from "@/hooks/useOrgPermissions";
 import { confirmDialog } from "@/store/confirm-store";
 import { localDb, LocalDailyLog, LocalExpense } from "@/lib/local-db";
+import { archiveBookAction, deleteBookAction } from "@/lib/book-actions";
 
 const QuickAddLogModal = dynamic(() => import("@/components/dashboard/QuickAddLogModal"), { ssr: false });
 const EditLogModal = dynamic(() => import("@/components/dashboard/EditLogModal"), { ssr: false });
@@ -721,6 +722,24 @@ export default function BookLedgerView({
               canEdit={canEditBook}
               onOpenInfo={() => setIsBookDetailsOpen(true)}
               onOpenEdit={() => setIsEditExpenseOpen(true)}
+              onArchive={
+                expense
+                  ? () =>
+                      archiveBookAction(orgId, expense, () => {
+                        if (onBack) onBack();
+                        else window.location.href = "/dashboard";
+                      })
+                  : undefined
+              }
+              onDelete={
+                expense
+                  ? () =>
+                      deleteBookAction(orgId, expense, () => {
+                        if (onBack) onBack();
+                        else window.location.href = "/dashboard";
+                      })
+                  : undefined
+              }
               positionClass="right-0 top-12"
             />
           </div>
@@ -1347,8 +1366,6 @@ export default function BookLedgerView({
         isOpen={isEditExpenseOpen}
         onClose={() => setIsEditExpenseOpen(false)}
         onUpdated={() => refreshServerData()}
-        onArchived={onBack}
-        onDeleted={onBack}
         orgId={orgId}
         expense={
           expense

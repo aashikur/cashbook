@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import BookCard, { BookCardViewMode } from "./BookCard";
 import BookDetailsModal from "./BookDetailsModal";
 import EditExpenseModal from "./EditExpenseModal";
+import { archiveBookAction, deleteBookAction } from "@/lib/book-actions";
 import { useAppStore } from "@/store/app-store";
 import { useOrgPermissions } from "@/hooks/useOrgPermissions";
 import {
@@ -386,6 +387,18 @@ export default function ExpenseLedgerList({
                 setInfoTarget({ expense, ...totals })
               }
               onOpenEdit={() => setEditingExpense(expense)}
+              onArchive={
+                activeOrg
+                  ? () =>
+                      archiveBookAction(activeOrg.id, expense, onBookUpdated)
+                  : undefined
+              }
+              onDelete={
+                activeOrg
+                  ? () =>
+                      deleteBookAction(activeOrg.id, expense, onBookUpdated)
+                  : undefined
+              }
               onOpenBook={onOpenBook ? () => onOpenBook(expense) : undefined}
             />
           ))}

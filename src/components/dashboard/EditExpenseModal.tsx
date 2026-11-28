@@ -4,16 +4,12 @@ import React, { useState, useEffect } from "react";
 import { localDb } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
 import ResponsiveModal from "@/components/ui/ResponsiveModal";
-import { Archive, BookOpen, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { confirmDialog, alertDialog } from "@/store/confirm-store";
+import { BookOpen } from "lucide-react";
 
 interface EditExpenseModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUpdated?: (updated: { title: string; category?: string }) => void;
-  onArchived?: () => void;
-  onDeleted?: () => void;
   orgId: string;
   expense: {
     id: string;
@@ -28,12 +24,9 @@ export default function EditExpenseModal({
   isOpen,
   onClose,
   onUpdated,
-  onArchived,
-  onDeleted,
   orgId,
   expense,
 }: EditExpenseModalProps) {
-  const router = useRouter();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("General");
   const [loading, setLoading] = useState(false);
@@ -118,107 +111,22 @@ export default function EditExpenseModal({
     }
   }
 
-  async function handleArchiveToggle() {
-    if (!expense) return;
-    const newArchived = !expense.isArchived;
-
-    const confirmed = await confirmDialog({
-      title: newArchived ? "Archive Book Ledger?" : "Unarchive Book Ledger?",
-      description: newArchived
-        ? `Are you sure you want to archive "${expense.title}"? It will be hidden from the active list but all transactions remain preserved.`
-        : `Unarchive "${expense.title}" and restore it to your active books list?`,
-      confirmText: newArchived ? "Archive Book" : "Unarchive",
-      cancelText: "Cancel",
-      variant: newArchived ? "warning" : "info",
-      icon: "archive",
-    });
-    if (!confirmed) return;
-
-    setLoading(true);
-    try {
-      await localDb.expenses.update(expense.id, {
-        isArchived: newArchived,
-        updatedAt: new Date().toISOString(),
-      });
-
-      const res = await fetch(`/api/v1/orgs/${orgId}/expenses/${expense.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isArchived: newArchived }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to archive book");
-      }
-
-      setLoading(false);
-      onClose();
-      if (onArchived) {
-        onArchived();
-      } else {
-        router.push("/dashboard");
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to change archive status");
-      setLoading(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!expense) return;
-    if (expense.logCount > 0) {
-      await alertDialog(
-        "Cannot Delete Book",
-        `"${expense.title}" contains ${expense.logCount} transactions. Archive this book instead to preserve required audit history.`,
-        "warning"
-      );
-      return;
-    }
-
-    const confirmed = await confirmDialog({
-      title: "Delete Book Ledger?",
-      description: `Are you sure you want to permanently delete "${expense.title}"? This action cannot be undone.`,
-      confirmText: "Delete Book",
-      cancelText: "Keep Book",
-      variant: "danger",
-      icon: "trash",
-    });
-
-    if (!confirmed) return;
-
-    setLoading(true);
-    try {
-      await localDb.expenses.delete(expense.id);
-
-      const res = await fetch(`/api/v1/orgs/${orgId}/expenses/${expense.id}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok && res.status !== 404) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to delete book");
-      }
-
-      setLoading(false);
-      onClose();
-      if (onDeleted) {
-        onDeleted();
-      } else {
-        router.push("/dashboard");
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to delete book");
-      setLoading(false);
-    }
-  }
-
   return (
     <ResponsiveModal
       isOpen={isOpen && Boolean(expense)}
       onClose={onClose}
-      title="Book Settings"
+      title="Edit Book"
       icon={<BookOpen size={16} />}
+      footer={
+        <button
+          type="submit"
+          form="edit-expense-form"
+          disabled={loading}
+          className="w-full min-h-[46px] py-3 rounded-xl font-bold text-sm text-white bg-primary hover:bg-primary-hover shadow-sm shadow-primary/20 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+        >
+          {loading ? "Saving Changes..." : "Save Book Details"}
+        </button>
+      }
     >
       {error && (
         <div className="mb-4 bg-cash-out-light border border-cash-out-border text-cash-out text-xs px-3 py-2.5 rounded-xl">
@@ -226,7 +134,7 @@ export default function EditExpenseModal({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form id="edit-expense-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
             Book / Ledger Name
@@ -252,36 +160,6 @@ export default function EditExpenseModal({
             placeholder="e.g. Operations, Personal, Project"
             className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
           />
-        </div>
-
-        <div className="flex flex-col gap-2 pt-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full min-h-[44px] py-2.5 rounded-xl font-bold text-sm text-white bg-primary hover:bg-primary-hover shadow-sm shadow-primary/20 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
-          >
-            {loading ? "Saving Changes..." : "Save Book Details"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleArchiveToggle}
-            disabled={loading}
-            className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border-default hover:bg-subtle text-xs font-semibold text-txt-secondary hover:text-txt-main transition-colors cursor-pointer"
-          >
-            <Archive size={14} />
-            <span>{expense.isArchived ? "Unarchive Book" : "Archive Book"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={loading}
-            className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-cash-out hover:bg-cash-out-light border border-transparent hover:border-cash-out-border transition-colors cursor-pointer"
-          >
-            <Trash2 size={14} />
-            <span>Delete Book</span>
-          </button>
         </div>
       </form>
     </ResponsiveModal>

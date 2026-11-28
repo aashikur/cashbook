@@ -39,6 +39,8 @@ interface BookCardProps {
     netBalancePaisa: number;
   }) => void;
   onOpenEdit?: () => void;
+  onArchive?: () => void;
+  onDelete?: () => void;
   onOpenBook?: () => void;
 }
 
@@ -107,6 +109,8 @@ export default function BookCard({
   onCloseMenu,
   onOpenInfo,
   onOpenEdit,
+  onArchive,
+  onDelete,
   onOpenBook,
 }: BookCardProps) {
   const bookLogs = useLiveQuery(
@@ -276,6 +280,8 @@ export default function BookCard({
               canEdit={Boolean(allowManageBook && onOpenEdit)}
               onOpenInfo={handleInfoClick}
               onOpenEdit={() => onOpenEdit?.()}
+              onArchive={onArchive}
+              onDelete={onDelete}
             />
           </div>
         )}
