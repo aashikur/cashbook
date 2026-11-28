@@ -44,18 +44,22 @@ export default function DashboardPage() {
     setMounted(true);
   }, []);
 
-  // Close 0ms book overlay on browser/Android Back button
+  // Close 0ms book overlay only when browser/Android Back leaves the overlay history state
   useEffect(() => {
     function handlePopState() {
-      setOverlayBook(null);
+      if (!window.history.state?.cashbookOverlayBookId) {
+        setOverlayBook(null);
+      }
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  // Auto-close overlay if Next.js navigates away from /dashboard (e.g. Team Members link)
+  // Auto-close overlay only if Next.js navigates to another route (e.g. Team Members), not the overlay's own URL
   useEffect(() => {
-    if (pathname !== "/dashboard" && overlayBook) {
+    if (!overlayBook) return;
+    const expectedPath = `/orgs/${overlayBook.orgId}/expenses/${overlayBook.id}`;
+    if (pathname !== "/dashboard" && pathname !== expectedPath) {
       setOverlayBook(null);
     }
   }, [pathname, overlayBook]);
