@@ -1,25 +1,36 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useConfirmStore } from "@/store/confirm-store";
+import { acquireBodyScrollLock, releaseBodyScrollLock } from "@/components/ui/ResponsiveModal";
 import { AlertTriangle, Archive, Trash2, Info, X } from "lucide-react";
 
 export default function ConfirmDialog() {
   const { isOpen, options, handleConfirm, handleCancel } = useConfirmStore();
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    acquireBodyScrollLock();
+
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && isOpen) {
+      if (e.key === "Escape") {
         handleCancel();
       }
     }
-    if (isOpen) {
-      document.addEventListener("keydown", handleKeyDown);
-    }
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      releaseBodyScrollLock();
+    };
   }, [isOpen, handleCancel]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const IconComponent =
     options.icon === "trash"
@@ -33,10 +44,10 @@ export default function ConfirmDialog() {
   const isDanger = options.variant === "danger";
   const isWarning = options.variant === "warning";
 
-  return (
+  return createPortal(
     <div
       onClick={handleCancel}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -101,6 +112,7 @@ export default function ConfirmDialog() {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

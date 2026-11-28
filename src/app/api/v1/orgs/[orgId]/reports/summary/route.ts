@@ -10,7 +10,7 @@ type RouteProps = {
   params: Promise<{ orgId: string }>;
 };
 
-// GET /api/v1/orgs/:orgId/reports/summary?year=2026
+// GET /api/v1/orgs/:orgId/reports/summary?year=2026&month=11
 export async function GET(req: NextRequest, { params }: RouteProps) {
   const { orgId } = await params;
   const authRes = await requireOrgMember(orgId);
@@ -18,55 +18,102 @@ export async function GET(req: NextRequest, { params }: RouteProps) {
 
   const { searchParams } = new URL(req.url);
   const year = parseInt(searchParams.get("year") || `${new Date().getFullYear()}`, 10);
+  const monthParam = searchParams.get("month");
+  const month = monthParam ? parseInt(monthParam, 10) : null;
+  const validMonth = month && month >= 1 && month <= 12 ? month : null;
 
-  // 1. Monthly aggregate for the requested fiscal year
-  const monthlyRows = await db
-    .select({
-      fiscalYear: dailyLogs.fiscalYear,
-      fiscalMonth: dailyLogs.fiscalMonth,
-      totalPaisa: sql<number>`coalesce(sum(${dailyLogs.amountPaisa}), 0)::int`,
-      logCount: sql<number>`count(${dailyLogs.id})::int`,
-    })
-    .from(dailyLogs)
-    .where(
-      and(
-        eq(dailyLogs.orgId, orgId),
-        eq(dailyLogs.fiscalYear, year),
-        isNull(dailyLogs.deletedAt)
-      )
-    )
-    .groupBy(dailyLogs.fiscalYear, dailyLogs.fiscalMonth)
-    .orderBy(dailyLogs.fiscalMonth);
+  const sumInSql = sql<number>`coalesce(sum(case when ${dailyLogs.type} = 'in' then ${dailyLogs.amountPaisa} else 0 end), 0)::int`;
+  const sumOutSql = sql<number>`coalesce(sum(case when ${dailyLogs.type} != 'in' then ${dailyLogs.amountPaisa} else 0 end), 0)::int`;
+  const countSql = sql<number>`count(${dailyLogs.id})::int`;
 
-  // 2. Expense category breakdown
-  const expenseRows = await db
-    .select({
-      expenseId: dailyLogs.expenseId,
-      expenseTitle: expenses.title,
-      totalPaisa: sql<number>`coalesce(sum(${dailyLogs.amountPaisa}), 0)::int`,
-      logCount: sql<number>`count(${dailyLogs.id})::int`,
-    })
-    .from(dailyLogs)
-    .innerJoin(expenses, eq(dailyLogs.expenseId, expenses.id))
-    .where(
-      and(
-        eq(dailyLogs.orgId, orgId),
-        eq(dailyLogs.fiscalYear, year),
-        isNull(dailyLogs.deletedAt)
-      )
-    )
-    .groupBy(dailyLogs.expenseId, expenses.title)
-    .orderBy(sql`sum(${dailyLogs.amountPaisa}) desc`);
+  const baseConditions = [
+    eq(dailyLogs.orgId, orgId),
+    eq(dailyLogs.fiscalYear, year),
+    isNull(dailyLogs.deletedAt),
+    eq(expenses.isArchived, false),
+    isNull(expenses.deletedAt),
+  ];
 
-  const grandTotalPaisa = monthlyRows.reduce((acc, r) => acc + r.totalPaisa, 0);
+  const scopedConditions = validMonth
+    ? [...baseConditions, eq(dailyLogs.fiscalMonth, validMonth)]
+    : baseConditions;
+
+  const [monthlyRaw, bookRaw, categoryRaw] = await Promise.all([
+    // 1. Monthly cash flow for the selected fiscal year
+    db
+      .select({
+        fiscalYear: dailyLogs.fiscalYear,
+        fiscalMonth: dailyLogs.fiscalMonth,
+        totalInPaisa: sumInSql,
+        totalOutPaisa: sumOutSql,
+        logCount: countSql,
+      })
+      .from(dailyLogs)
+      .innerJoin(expenses, eq(dailyLogs.expenseId, expenses.id))
+      .where(and(...baseConditions))
+      .groupBy(dailyLogs.fiscalYear, dailyLogs.fiscalMonth)
+      .orderBy(dailyLogs.fiscalMonth),
+
+    // 2. Per-book breakdown (filtered by year & optional month)
+    db
+      .select({
+        expenseId: dailyLogs.expenseId,
+        expenseTitle: expenses.title,
+        totalInPaisa: sumInSql,
+        totalOutPaisa: sumOutSql,
+        logCount: countSql,
+      })
+      .from(dailyLogs)
+      .innerJoin(expenses, eq(dailyLogs.expenseId, expenses.id))
+      .where(and(...scopedConditions))
+      .groupBy(dailyLogs.expenseId, expenses.title)
+      .orderBy(sql`sum(${dailyLogs.amountPaisa}) desc`),
+
+    // 3. Per-category breakdown (filtered by year & optional month)
+    db
+      .select({
+        category: sql<string>`coalesce(nullif(trim(${dailyLogs.category}), ''), 'General')`,
+        totalInPaisa: sumInSql,
+        totalOutPaisa: sumOutSql,
+        logCount: countSql,
+      })
+      .from(dailyLogs)
+      .innerJoin(expenses, eq(dailyLogs.expenseId, expenses.id))
+      .where(and(...scopedConditions))
+      .groupBy(sql`coalesce(nullif(trim(${dailyLogs.category}), ''), 'General')`)
+      .orderBy(sql`sum(${dailyLogs.amountPaisa}) desc`),
+  ]);
+
+  const monthlyBreakdown = monthlyRaw.map((m) => ({
+    ...m,
+    netBalancePaisa: m.totalInPaisa - m.totalOutPaisa,
+  }));
+
+  const bookBreakdown = bookRaw.map((b) => ({
+    ...b,
+    netBalancePaisa: b.totalInPaisa - b.totalOutPaisa,
+  }));
+
+  const categoryBreakdown = categoryRaw.map((c) => ({
+    ...c,
+    netBalancePaisa: c.totalInPaisa - c.totalOutPaisa,
+  }));
+
+  const totalInPaisa = bookBreakdown.reduce((acc, b) => acc + b.totalInPaisa, 0);
+  const totalOutPaisa = bookBreakdown.reduce((acc, b) => acc + b.totalOutPaisa, 0);
+  const netBalancePaisa = totalInPaisa - totalOutPaisa;
 
   return NextResponse.json({
     success: true,
     data: {
       year,
-      grandTotalPaisa,
-      monthlyBreakdown: monthlyRows,
-      expenseBreakdown: expenseRows,
+      month: validMonth,
+      totalInPaisa,
+      totalOutPaisa,
+      netBalancePaisa,
+      monthlyBreakdown,
+      bookBreakdown,
+      categoryBreakdown,
     },
   });
 }

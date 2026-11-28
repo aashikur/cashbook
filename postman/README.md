@@ -56,7 +56,7 @@ The collection comes pre-configured with the following variables:
 | **Ledgers** | `POST` | `/api/v1/orgs/:orgId/expenses` | Admin | Create ledger book |
 | **Ledgers** | `GET` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Member | Get ledger book details |
 | **Ledgers** | `PATCH` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Admin | Update / Archive ledger book |
-| **Ledgers** | `DELETE` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Admin | Soft-delete book tombstone (only if logCount === 0; idempotent) |
+| **Ledgers** | `DELETE` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Admin | Soft-delete book tombstone (`?force=true` cascades archived books + logs) |
 | **Logs** | `GET` | `/api/v1/orgs/:orgId/expenses/:expenseId/logs` | Member | List transaction logs in ledger |
 | **Logs** | `GET` | `/api/v1/orgs/:orgId/logs?year=&month=&category=` | Member | Query logs across books |
 | **Logs** | `POST` | `/api/v1/orgs/:orgId/expenses/:expenseId/logs` | Member | Create transaction (`type`, `category`) |
@@ -70,7 +70,7 @@ The collection comes pre-configured with the following variables:
 | **Categories** | `PATCH` | `/api/v1/orgs/:orgId/categories/:id` | Admin | Rename category & auto-update logs |
 | **Categories** | `DELETE` | `/api/v1/orgs/:orgId/categories/:id` | Admin | Delete category & move logs to General |
 | **Sync** | `GET` | `/api/v1/orgs/:orgId/sync?since=` | Member | Delta sync for offline Dexie |
-| **Reports** | `GET` | `/api/v1/orgs/:orgId/reports/summary?fiscalYear=` | Member | Monthly aggregated P&L breakdown |
+| **Reports** | `GET` | `/api/v1/orgs/:orgId/reports/summary?year=&month=` | Member | Cash In, Cash Out, Net Balance & breakdowns (active books only) |
 
 ---
 

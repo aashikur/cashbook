@@ -7,6 +7,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import AppHeader from "@/components/layout/AppHeader";
 import BottomNav from "@/components/layout/BottomNav";
 import UserProfileModal from "@/components/dashboard/UserProfileModal";
+import ArchivedBooksModal from "@/components/dashboard/ArchivedBooksModal";
 import ManageCategoriesModal, {
   CustomCategoryItem,
 } from "@/components/dashboard/ManageCategoriesModal";
@@ -17,6 +18,7 @@ import { useAppStore, useStoreHydrated } from "@/store/app-store";
 import { confirmDialog } from "@/store/confirm-store";
 import {
   Activity,
+  Archive,
   ArrowLeft,
   Building2,
   ChevronRight,
@@ -137,6 +139,7 @@ export default function SettingsPage({ params }: PageProps) {
   const [orgNotFound, setOrgNotFound] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const [isArchivedOpen, setIsArchivedOpen] = useState(false);
 
   // Sync activeOrg with route orgId on direct navigation/reload
   useEffect(() => {
@@ -382,6 +385,14 @@ export default function SettingsPage({ params }: PageProps) {
               subtitle="Manage members, roles & pending invitations"
               href={`/orgs/${orgId}/members`}
             />
+
+            <SettingsRow
+              icon={<Archive size={18} />}
+              iconBgClass="bg-amber-50 text-amber-600"
+              label="Archived Books"
+              subtitle="View, restore or permanently delete archived books"
+              onClick={() => setIsArchivedOpen(true)}
+            />
           </div>
         </section>
 
@@ -466,6 +477,13 @@ export default function SettingsPage({ params }: PageProps) {
           customCategories={customCategories}
         />
       )}
+
+      <ArchivedBooksModal
+        isOpen={isArchivedOpen}
+        onClose={() => setIsArchivedOpen(false)}
+        orgId={orgId}
+        canManage={isAdmin}
+      />
 
       <BottomNav />
     </div>

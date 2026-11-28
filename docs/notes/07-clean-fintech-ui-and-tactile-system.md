@@ -214,4 +214,16 @@ Standard browser `window.confirm()` and `alert()` are blocking, non-stylable, an
     if (!confirmed) return;
     ```
   - Resolvers are held at the module level (`let activeResolve = null`) rather than inside Zustand state to avoid functional state updater ambiguity.
-  - Dialog is fully accessible: `role="dialog"`, `aria-modal="true"`, listens for `Escape` key, closes on backdrop click, and respects dark mode.
+  - `ConfirmDialog` portals to `document.body` at `z-[60]` (always above `ResponsiveModal` at `z-50`), listens for `Escape`, closes on backdrop click, and shares the ref-counted body scroll lock.
+
+---
+
+## 8. Mobile Full-Screen Modals (`ResponsiveModal`) & 0ms URL-Synced Book View
+
+1. **Unified Portal Shell (`src/components/ui/ResponsiveModal.tsx`)**:
+   - Portals to `document.body` at `z-50` so sticky headers (`AppHeader` `z-40`) and `BottomNav` (`z-40`) never trap or bleed over modals.
+   - **Mobile (`< 640px`)**: Full-screen native view (`fixed inset-0 w-full h-dvh rounded-none border-0 flex flex-col`) with a sticky 56px top bar (`←` back arrow), `flex-1 overflow-y-auto` body, and optional sticky footer.
+   - **Desktop (`sm:+`)**: Centered elevated dialog (`sm:max-w-md sm:rounded-3xl sm:max-h-[88vh]`).
+   - **Flat Hierarchy & iOS Input Rule**: Modal detail lists use unboxed `divide-y divide-border-subtle` sections (no nested bordered boxes), and form inputs use `text-base sm:text-sm` (`16px` on mobile) to prevent iOS Safari auto-zoom.
+2. **0ms URL-Synced Book Overlay (`BookLedgerView.tsx` + `dashboard/page.tsx`)**:
+   - Tapping a book on `/dashboard` opens `BookLedgerView` instantaneously (`0ms`) seeded with `initialExpense`, pushes `/orgs/[orgId]/expenses/[expenseId]` via `window.history.pushState`, and listens to `popstate` + `usePathname()` so Android Back restores the exact Dashboard scroll position while direct URLs and refreshes render the standalone route.

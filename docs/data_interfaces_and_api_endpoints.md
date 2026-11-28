@@ -203,7 +203,7 @@ All `/api/v1/orgs/:orgId/*` routes validate the user's session cookie/Bearer tok
 | `POST` | `/api/v1/orgs/:orgId/expenses` | Admin | Header: `Idempotency-Key` <br> Body: `{ id, title, category? }` | Creates expense ledger (idempotent for offline sync) |
 | `GET` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Admin / Viewer | — | Returns single `Expense` |
 | `PATCH` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Admin | `{ title?, category?, isArchived? }` | Updates or archives expense |
-| `DELETE` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Admin | — | Soft-deletes expense (`deletedAt`) only if `logCount === 0`; idempotent return for sync |
+| `DELETE` | `/api/v1/orgs/:orgId/expenses/:expenseId` | Admin | `?force=true` (archived only) | Soft-deletes expense (`deletedAt`) if `logCount === 0`, or cascade soft-deletes archived book + its logs when `?force=true` |
 
 ### 3.5 Daily Logs (10–15 Year Ledger Entries)
 | Method | Endpoint | Access | Request / Query Params | Response / Description |
@@ -221,7 +221,7 @@ All `/api/v1/orgs/:orgId/*` routes validate the user's session cookie/Bearer tok
 | `GET` | `/api/v1/orgs/:orgId/sync` | Admin / Viewer | `?since=2026-11-20T00:00:00Z` | Returns delta changes (`expenses[]`, `dailyLogs[]`, `serverTimestamp`) since last mobile sync |
 | `POST` | `/api/v1/orgs/:orgId/uploads/presign` | Admin | `{ fileName, mimeType, sizeBytes, fiscalYear, fiscalMonth }` | Returns `{ uploadUrl, key, publicUrl }` for direct client PUT to Cloudflare R2 |
 | `DELETE` | `/api/v1/orgs/:orgId/uploads` | Admin | `{ key }` | Deletes orphaned/removed receipt object from Cloudflare R2 |
-| `GET` | `/api/v1/orgs/:orgId/reports/summary` | Admin / Viewer | `?year=2026` (or `?fromYear=2015&toYear=2026`) | Returns aggregated monthly & per-expense totals for charts/exports |
+| `GET` | `/api/v1/orgs/:orgId/reports/summary` | Admin / Viewer | `?year=2026&month=11` | Returns `totalInPaisa`, `totalOutPaisa`, `netBalancePaisa`, `monthlyBreakdown[]`, `bookBreakdown[]`, and `categoryBreakdown[]` (active books only) |
 
 ### 3.7 Platform Super Admin Telemetry & Console
 | Method | Endpoint | Access | Request / Query Params | Response / Description |

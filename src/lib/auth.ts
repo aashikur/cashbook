@@ -58,6 +58,26 @@ export const auth = betterAuth({
     },
   },
 
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    async sendVerificationEmail({ user, url }) {
+      const apiKey = process.env.RESEND_API_KEY;
+      if (!apiKey) {
+        console.info(`[Auth] Email verification link for ${user.email}: ${url}`);
+        return;
+      }
+      const resend = new Resend(apiKey);
+      const from = process.env.EMAIL_FROM || "CashBook <onboarding@resend.dev>";
+      await resend.emails.send({
+        from,
+        to: user.email,
+        subject: "Welcome to CashBook — Verify your email",
+        html: `<p>Hi ${user.name || "there"},</p><p>You have created an account on <strong>CashBook</strong>.</p><p>Click the link below to verify your email address:</p><p><a href="${url}">Verify Email</a></p><p>If you didn't create this account, you can safely ignore this email.</p>`,
+      });
+    },
+  },
+
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID || "mock-client-id",
@@ -69,6 +89,7 @@ export const auth = betterAuth({
     accountLinking: {
       enabled: true,
       trustedProviders: ["google"],
+      requireLocalEmailVerified: false,
     },
   },
 

@@ -105,12 +105,10 @@ a:active:not(:disabled) {
   transform: scale(0.965);
 }
 
-/* Accessible Keyboard Focus Ring */
+/* Accessible Keyboard Focus Ring (inputs use their own border focus state) */
 button:focus-visible,
 [role="button"]:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible {
+a:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { localDb } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
-import { X, Archive, Trash2 } from "lucide-react";
+import ResponsiveModal from "@/components/ui/ResponsiveModal";
+import { Archive, BookOpen, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { confirmDialog, alertDialog } from "@/store/confirm-store";
 
@@ -11,6 +12,8 @@ interface EditExpenseModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUpdated?: (updated: { title: string; category?: string }) => void;
+  onArchived?: () => void;
+  onDeleted?: () => void;
   orgId: string;
   expense: {
     id: string;
@@ -25,6 +28,8 @@ export default function EditExpenseModal({
   isOpen,
   onClose,
   onUpdated,
+  onArchived,
+  onDeleted,
   orgId,
   expense,
 }: EditExpenseModalProps) {
@@ -149,7 +154,11 @@ export default function EditExpenseModal({
 
       setLoading(false);
       onClose();
-      router.push("/dashboard");
+      if (onArchived) {
+        onArchived();
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to change archive status");
       setLoading(false);
@@ -193,7 +202,11 @@ export default function EditExpenseModal({
 
       setLoading(false);
       onClose();
-      router.push("/dashboard");
+      if (onDeleted) {
+        onDeleted();
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to delete book");
       setLoading(false);
@@ -201,86 +214,76 @@ export default function EditExpenseModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto">
-      <div className="bg-surface border border-border-default w-full max-w-sm rounded-3xl p-6 shadow-2xl relative animate-in zoom-in-95 duration-150 my-6">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="relative w-11 h-11 rounded-full text-txt-muted hover:text-txt-secondary hover:bg-subtle active:scale-95 flex items-center justify-center transition-all cursor-pointer touch-manipulation absolute right-2 top-2 before:absolute before:-inset-1 before:content-['']"
-        >
-          <X size={18} />
-        </button>
+    <ResponsiveModal
+      isOpen={isOpen && Boolean(expense)}
+      onClose={onClose}
+      title="Book Settings"
+      icon={<BookOpen size={16} />}
+    >
+      {error && (
+        <div className="mb-4 bg-cash-out-light border border-cash-out-border text-cash-out text-xs px-3 py-2.5 rounded-xl">
+          {error}
+        </div>
+      )}
 
-        <h3 className="text-base font-bold text-txt-main tracking-tight mb-4">
-          Book Settings
-        </h3>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
+            Book / Ledger Name
+          </label>
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Daily Personal, Office Expenses"
+            className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
+          />
+        </div>
 
-        {error && (
-          <div className="mb-4 bg-cash-out-light border border-cash-out-border text-cash-out text-xs px-3 py-2.5 rounded-xl">
-            {error}
-          </div>
-        )}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
+            Category
+          </label>
+          <input
+            type="text"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="e.g. Operations, Personal, Project"
+            className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
+          />
+        </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-              Book / Ledger Name
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Daily Personal, Office Expenses"
-              className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-xs text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
-            />
-          </div>
+        <div className="flex flex-col gap-2 pt-2">
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full min-h-[44px] py-2.5 rounded-xl font-bold text-sm text-white bg-primary hover:bg-primary-hover shadow-sm shadow-primary/20 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+          >
+            {loading ? "Saving Changes..." : "Save Book Details"}
+          </button>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-              Category
-            </label>
-            <input
-              type="text"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              placeholder="e.g. Operations, Personal, Project"
-              className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-xs text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
-            />
-          </div>
+          <button
+            type="button"
+            onClick={handleArchiveToggle}
+            disabled={loading}
+            className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border-default hover:bg-subtle text-xs font-semibold text-txt-secondary hover:text-txt-main transition-colors cursor-pointer"
+          >
+            <Archive size={14} />
+            <span>{expense.isArchived ? "Unarchive Book" : "Archive Book"}</span>
+          </button>
 
-          <div className="flex flex-col gap-2 pt-2">
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-2xl font-bold text-xs text-white bg-primary hover:bg-primary-hover shadow-md shadow-primary/25 active:scale-95 transition-all cursor-pointer"
-            >
-              {loading ? "Saving Changes..." : "Save Book Details"}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleArchiveToggle}
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border-default hover:bg-subtle text-xs font-semibold text-txt-secondary hover:text-txt-main transition-colors cursor-pointer"
-            >
-              <Archive size={14} />
-              <span>{expense.isArchived ? "Unarchive Book" : "Archive Book"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-cash-out hover:bg-cash-out-light border border-transparent hover:border-cash-out-border transition-colors cursor-pointer"
-            >
-              <Trash2 size={14} />
-              <span>Delete Book</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={loading}
+            className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-cash-out hover:bg-cash-out-light border border-transparent hover:border-cash-out-border transition-colors cursor-pointer"
+          >
+            <Trash2 size={14} />
+            <span>Delete Book</span>
+          </button>
+        </div>
+      </form>
+    </ResponsiveModal>
   );
 }

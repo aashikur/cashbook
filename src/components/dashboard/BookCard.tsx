@@ -39,6 +39,7 @@ interface BookCardProps {
     netBalancePaisa: number;
   }) => void;
   onOpenEdit?: () => void;
+  onOpenBook?: () => void;
 }
 
 const VIEW_STYLES: Record<
@@ -106,6 +107,7 @@ export default function BookCard({
   onCloseMenu,
   onOpenInfo,
   onOpenEdit,
+  onOpenBook,
 }: BookCardProps) {
   const bookLogs = useLiveQuery(
     async () => {
@@ -176,6 +178,12 @@ export default function BookCard({
       {/* Left: Book Icon + Title + Subtitle */}
       <Link
         href={bookHref}
+        onClick={(e) => {
+          if (onOpenBook && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+            e.preventDefault();
+            onOpenBook();
+          }
+        }}
         className={`flex items-center ${styles.linkGap} min-w-0 flex-1 cursor-pointer`}
       >
         <div
@@ -203,6 +211,12 @@ export default function BookCard({
       <div className="flex items-center gap-1.5 shrink-0">
         <Link
           href={bookHref}
+          onClick={(e) => {
+            if (onOpenBook && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+              e.preventDefault();
+              onOpenBook();
+            }
+          }}
           className={`${styles.amountClass} text-right cursor-pointer hover:opacity-80 transition-opacity pr-0.5 ${
             isZero
               ? "text-txt-muted"

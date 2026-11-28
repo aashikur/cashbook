@@ -43,6 +43,7 @@ interface ExpenseLedgerListProps {
   hideToolbar?: boolean;
   isSearchActive?: boolean;
   onBookUpdated?: () => void;
+  onOpenBook?: (expense: ExpenseItem) => void;
 }
 
 export default function ExpenseLedgerList({
@@ -54,6 +55,7 @@ export default function ExpenseLedgerList({
   hideToolbar = false,
   isSearchActive = false,
   onBookUpdated,
+  onOpenBook,
 }: ExpenseLedgerListProps) {
   const { activeOrg, setAddExpenseOpen } = useAppStore();
   const { canEditBook } = useOrgPermissions();
@@ -384,6 +386,7 @@ export default function ExpenseLedgerList({
                 setInfoTarget({ expense, ...totals })
               }
               onOpenEdit={() => setEditingExpense(expense)}
+              onOpenBook={onOpenBook ? () => onOpenBook(expense) : undefined}
             />
           ))}
         </div>

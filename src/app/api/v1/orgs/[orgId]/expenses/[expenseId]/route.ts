@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { expenses } from "@/db/schema";
+import { dailyLogs, expenses } from "@/db/schema";
 import { requireOrgMember } from "@/lib/auth-helpers";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -104,11 +104,13 @@ export async function PATCH(req: NextRequest, { params }: RouteProps) {
 }
 
 // DELETE /api/v1/orgs/:orgId/expenses/:expenseId (Admin only)
-// Docs ref §3.4: "Soft-deletes expense only if logCount === 0"
-export async function DELETE(_req: NextRequest, { params }: RouteProps) {
+// Docs ref §3.4: Soft-deletes empty books, or cascade soft-deletes archived books when ?force=true
+export async function DELETE(req: NextRequest, { params }: RouteProps) {
   const { orgId, expenseId } = await params;
   const authRes = await requireOrgMember(orgId, "admin");
   if (!authRes.success) return authRes.response;
+
+  const force = new URL(req.url).searchParams.get("force") === "true";
 
   const expense = await db.query.expenses.findFirst({
     where: and(eq(expenses.id, expenseId), eq(expenses.orgId, orgId)),
@@ -122,26 +124,45 @@ export async function DELETE(_req: NextRequest, { params }: RouteProps) {
     });
   }
 
-  if (expense.logCount > 0) {
+  if (expense.logCount > 0 && !(force && expense.isArchived)) {
     return NextResponse.json(
       {
         success: false,
         error:
-          "Cannot delete expense ledger with existing logs. Archive it instead to preserve 15-year historical records.",
+          "Cannot delete an active book with existing logs. Archive it first to preserve history or delete from Archived Books.",
       },
       { status: 400 }
     );
   }
 
   const now = new Date();
-  await db
-    .update(expenses)
-    .set({
-      deletedAt: now,
-      updatedAt: now,
-      updatedBy: authRes.context.userId,
-    })
-    .where(and(eq(expenses.id, expenseId), eq(expenses.orgId, orgId)));
+  await db.transaction(async (tx) => {
+    if (expense.logCount > 0) {
+      await tx
+        .update(dailyLogs)
+        .set({
+          deletedAt: now,
+          updatedAt: now,
+          updatedBy: authRes.context.userId,
+        })
+        .where(
+          and(
+            eq(dailyLogs.orgId, orgId),
+            eq(dailyLogs.expenseId, expenseId),
+            isNull(dailyLogs.deletedAt)
+          )
+        );
+    }
+
+    await tx
+      .update(expenses)
+      .set({
+        deletedAt: now,
+        updatedAt: now,
+        updatedBy: authRes.context.userId,
+      })
+      .where(and(eq(expenses.id, expenseId), eq(expenses.orgId, orgId)));
+  });
 
   return NextResponse.json({
     success: true,

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import AppHeader from "@/components/layout/AppHeader";
 import BottomNav from "@/components/layout/BottomNav";
 import SearchBar from "@/components/dashboard/SearchBar";
@@ -12,19 +14,26 @@ import CopyBooksButton from "@/components/dashboard/CopyBooksButton";
 import QuickAddLogModal from "@/components/dashboard/QuickAddLogModal";
 import CreateExpenseModal from "@/components/dashboard/CreateExpenseModal";
 import CreateOrgModal from "@/components/dashboard/CreateOrgModal";
+import ArchivedBooksModal from "@/components/dashboard/ArchivedBooksModal";
+import { acquireBodyScrollLock, releaseBodyScrollLock } from "@/components/ui/ResponsiveModal";
 import { useAppStore, useStoreHydrated } from "@/store/app-store";
-import { localDb } from "@/lib/local-db";
+import { localDb, LocalExpense } from "@/lib/local-db";
 import { performDeltaSync } from "@/lib/sync-service";
 import { useLiveQuery } from "dexie-react-hooks";
-import { BookOpen, Plus } from "lucide-react";
+import { Archive, BookOpen, Plus } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
+const BookLedgerView = dynamic(() => import("@/components/expenses/BookLedgerView"), { ssr: false });
+
 export default function DashboardPage() {
+  const pathname = usePathname();
   const { activeOrg, setOrgSwitcherOpen, isOrgsLoading } = useAppStore();
   const hasHydrated = useStoreHydrated();
   const [mounted, setMounted] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [overlayBook, setOverlayBook] = useState<LocalExpense | null>(null);
+  const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [syncState, setSyncState] = useState<{
     orgId: string;
     status: "syncing" | "done";
@@ -33,6 +42,61 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Close 0ms book overlay on browser/Android Back button
+  useEffect(() => {
+    function handlePopState() {
+      setOverlayBook(null);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  // Auto-close overlay if Next.js navigates away from /dashboard (e.g. Team Members link)
+  useEffect(() => {
+    if (pathname !== "/dashboard" && overlayBook) {
+      setOverlayBook(null);
+    }
+  }, [pathname, overlayBook]);
+
+  // Lock background scroll while 0ms book overlay is open
+  useEffect(() => {
+    if (!overlayBook) return;
+    acquireBodyScrollLock();
+    return () => releaseBodyScrollLock();
+  }, [overlayBook]);
+
+  const handleOpenBook = useCallback((item: ExpenseItem) => {
+    const seeded: LocalExpense = {
+      id: item.id,
+      orgId: item.orgId,
+      title: item.title,
+      category: item.category,
+      totalSpent: Number(item.totalSpent) || 0,
+      logCount: item.logCount,
+      isArchived: Boolean(item.isArchived),
+      createdBy: "user",
+      createdByName: item.createdByName,
+      updatedByName: item.updatedByName,
+      createdAt: item.createdAt || item.updatedAt,
+      updatedAt: item.updatedAt,
+      syncStatus: "synced",
+    };
+    setOverlayBook(seeded);
+    window.history.pushState(
+      { cashbookOverlayBookId: item.id },
+      "",
+      `/orgs/${item.orgId}/expenses/${item.id}`
+    );
+  }, []);
+
+  const handleCloseBook = useCallback(() => {
+    if (window.history.state?.cashbookOverlayBookId) {
+      window.history.back();
+    } else {
+      setOverlayBook(null);
+    }
   }, []);
 
   // 1. Live query from local Dexie IndexedDB (Reactive offline-first)
@@ -44,11 +108,24 @@ export default function DashboardPage() {
       return await localDb.expenses
         .where("orgId")
         .equals(activeOrgId)
-        .and((e) => !e.isArchived)
+        .and((e) => !e.isArchived && !e.deletedAt)
         .reverse()
         .sortBy("updatedAt");
     },
     [activeOrgId]
+  );
+
+  const archivedBooksCount = useLiveQuery(
+    async () => {
+      if (!activeOrgId) return 0;
+      return await localDb.expenses
+        .where("orgId")
+        .equals(activeOrgId)
+        .and((e) => Boolean(e.isArchived) && !e.deletedAt)
+        .count();
+    },
+    [activeOrgId],
+    0
   );
 
   // 2. Fetch server updates & delta sync (keyed by primitive activeOrgId to prevent re-runs)
@@ -137,7 +214,13 @@ export default function DashboardPage() {
     []
   );
 
-  // Group logs by expenseId for instant per-book balance resolution
+  // Active book IDs set — prevents archived or deleted book logs from leaking into active balance
+  const activeExpenseIds = useMemo(
+    () => new Set((localExpenses ?? []).map((e) => e.id)),
+    [localExpenses]
+  );
+
+  // Group logs by expenseId for instant per-book balance resolution (active books only)
   const logsByExpenseId = useMemo(() => {
     const map = new Map<
       string,
@@ -145,6 +228,7 @@ export default function DashboardPage() {
     >();
     if (!allWorkspaceLogs) return map;
     for (const log of allWorkspaceLogs) {
+      if (log.deletedAt || !activeExpenseIds.has(log.expenseId)) continue;
       let list = map.get(log.expenseId);
       if (!list) {
         list = [];
@@ -153,12 +237,13 @@ export default function DashboardPage() {
       list.push(log);
     }
     return map;
-  }, [allWorkspaceLogs]);
+  }, [allWorkspaceLogs, activeExpenseIds]);
 
   const totalBalancePaisa = useMemo(() => {
     if (allWorkspaceLogs && allWorkspaceLogs.length > 0) {
       let net = 0;
       for (const log of allWorkspaceLogs) {
+        if (log.deletedAt || !activeExpenseIds.has(log.expenseId)) continue;
         const isCashIn =
           log.type === "in" ||
           (log.type !== "out" &&
@@ -192,7 +277,7 @@ export default function DashboardPage() {
     }
 
     return 0;
-  }, [allWorkspaceLogs, localExpenses]);
+  }, [allWorkspaceLogs, localExpenses, activeExpenseIds]);
 
   const currency = activeOrg?.currency || "BDT";
 
@@ -349,13 +434,51 @@ export default function DashboardPage() {
           hideToolbar={isSearchOpen}
           isSearchActive={Boolean(searchQuery.trim())}
           onBookUpdated={loadData}
+          onOpenBook={handleOpenBook}
         />
+
+        {/* Subtle Archived Books Trigger when archived books exist */}
+        {archivedBooksCount > 0 && (
+          <div className="px-4 sm:px-0 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setIsArchivedOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-txt-secondary hover:text-txt-main hover:bg-surface border border-transparent hover:border-border-default transition-all cursor-pointer"
+            >
+              <Archive size={13} />
+              <span>
+                Archived Books ({archivedBooksCount})
+              </span>
+            </button>
+          </div>
+        )}
       </main>
+
+      {/* 0ms URL-Synced Full-Screen Book Ledger Overlay */}
+      {overlayBook && (
+        <div className="fixed inset-0 z-50 bg-canvas overflow-y-auto overscroll-contain animate-in fade-in duration-100">
+          <BookLedgerView
+            orgId={overlayBook.orgId}
+            expenseId={overlayBook.id}
+            initialExpense={overlayBook}
+            onBack={handleCloseBook}
+          />
+        </div>
+      )}
 
       {/* Floating Action Modals */}
       <QuickAddLogModal onLogged={loadData} />
       <CreateExpenseModal onCreated={loadData} />
       <CreateOrgModal />
+      {activeOrg && (
+        <ArchivedBooksModal
+          isOpen={isArchivedOpen}
+          onClose={() => setIsArchivedOpen(false)}
+          orgId={activeOrg.id}
+          canManage={activeOrg.role === "admin"}
+          onChanged={loadData}
+        />
+      )}
 
       {/* Bottom Sticky Tabs (Screen 1 Reference) */}
       <BottomNav />

@@ -7,10 +7,12 @@ import {
   Check,
   Edit2,
   Plus,
+  Tags,
   Trash2,
   X,
 } from "lucide-react";
 import { confirmDialog } from "@/store/confirm-store";
+import ResponsiveModal from "@/components/ui/ResponsiveModal";
 
 export interface CustomCategoryItem {
   id: string;
@@ -184,93 +186,101 @@ export default function ManageCategoriesModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-surface border border-border-default w-full max-w-sm rounded-3xl p-6 shadow-2xl relative animate-in zoom-in-95 duration-150 my-6">
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Manage Categories"
+      subtitle="Add custom tags or edit existing categories"
+      icon={<Tags size={18} />}
+      iconClassName="bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800"
+      bodyClassName="px-0 py-4"
+      footer={
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 text-txt-muted hover:text-txt-secondary p-1 rounded-full transition-colors cursor-pointer"
+          className="w-full min-h-[44px] py-2.5 rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.98] text-sm font-semibold text-white shadow-sm shadow-primary/20 transition-all cursor-pointer"
         >
-          <X size={18} />
+          Done
         </button>
-
-        <h3 className="text-base font-bold text-txt-main tracking-tight mb-1">
-          Manage Categories
-        </h3>
-        <p className="text-xs text-txt-secondary mb-4">
-          Add custom tags or edit existing categories.
-        </p>
-
+      }
+    >
+      <div className="px-4 sm:px-6 pb-4">
         {error && (
-          <div className="mb-3 bg-cash-out-light border border-cash-out-border text-cash-out text-xs px-3 py-2 rounded-xl">
+          <div className="mb-3 bg-cash-out-light border border-cash-out-border text-cash-out text-xs px-3 py-2.5 rounded-xl">
             {error}
           </div>
         )}
 
         {/* Add new category form */}
-        <form onSubmit={handleCreate} className="flex gap-2 mb-4">
+        <form onSubmit={handleCreate} className="flex gap-2">
           <input
             type="text"
             required
             placeholder="New category name..."
             value={newCatName}
             onChange={(e) => setNewCatName(e.target.value)}
-            className="flex-1 bg-subtle border border-border-default rounded-xl px-3 py-2 text-xs text-txt-main placeholder:text-txt-muted focus:outline-none focus:border-primary focus:bg-surface transition-colors"
+            className="flex-1 bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-txt-main placeholder:text-txt-muted focus:outline-none focus:border-primary focus:bg-surface transition-colors"
           />
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-1 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover active:scale-95 text-xs font-semibold text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl bg-primary hover:bg-primary-hover active:scale-95 text-sm font-semibold text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer shrink-0"
           >
-            <Plus size={14} />
+            <Plus size={16} />
             <span>Add</span>
           </button>
         </form>
+      </div>
 
-        {/* Category list */}
-        <div className="flex flex-col gap-1.5 max-h-64 overflow-y-auto pr-1">
-          {/* Default categories header */}
-          <div className="text-[10px] font-bold text-txt-muted uppercase tracking-wider pt-1 pb-0.5">
-            Core System Defaults (5)
-          </div>
+      {/* Core System Defaults */}
+      <div className="pt-2">
+        <div className="px-4 sm:px-6 pb-2 text-[11px] font-bold text-txt-muted uppercase tracking-wider">
+          Core System Defaults (5)
+        </div>
+        <div className="divide-y divide-border-subtle border-y border-border-subtle">
           {DEFAULT_CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             return (
               <div
                 key={cat.id}
-                className="flex items-center justify-between px-3 py-2 bg-subtle/50 rounded-xl text-xs text-txt-secondary"
+                className="flex items-center justify-between px-4 sm:px-6 py-3 text-sm"
               >
-                <div className="flex items-center gap-2">
-                  <Icon size={14} className="text-txt-muted" />
+                <div className="flex items-center gap-3">
+                  <Icon size={16} className="text-txt-muted shrink-0" />
                   <span className="font-medium text-txt-main">{cat.label}</span>
                 </div>
-                <span className="text-[10px] text-txt-muted font-mono bg-subtle px-1.5 py-0.5 rounded">
+                <span className="text-[11px] text-txt-muted font-medium">
                   Default
                 </span>
               </div>
             );
           })}
+        </div>
+      </div>
 
-          {/* Custom categories */}
-          <div className="text-[10px] font-bold text-txt-muted uppercase tracking-wider pt-3 pb-0.5">
-            Custom Business Categories ({customCategories.length})
+      {/* Custom Categories */}
+      <div className="pt-5">
+        <div className="px-4 sm:px-6 pb-2 text-[11px] font-bold text-txt-muted uppercase tracking-wider">
+          Custom Business Categories ({customCategories.length})
+        </div>
+
+        {customCategories.length === 0 ? (
+          <div className="px-4 sm:px-6 py-6 text-center text-xs text-txt-muted border-y border-border-subtle">
+            No custom categories yet. Type above to add one.
           </div>
-
-          {customCategories.length === 0 ? (
-            <div className="text-center py-4 text-xs text-txt-muted bg-subtle/30 rounded-xl border border-dashed border-border-default">
-              No custom categories yet. Type above to add one!
-            </div>
-          ) : (
-            customCategories.map((cat) => {
+        ) : (
+          <div className="divide-y divide-border-subtle border-y border-border-subtle">
+            {customCategories.map((cat) => {
               const Icon = getCategoryIcon(cat.name);
               const isEditing = editingId === cat.id;
 
               return (
                 <div
                   key={cat.id}
-                  className="flex items-center justify-between px-3 py-2 bg-surface border border-border-subtle rounded-xl text-xs hover:border-border-default transition-all"
+                  className="flex items-center justify-between px-4 sm:px-6 py-2.5 text-sm"
                 >
                   {isEditing ? (
-                    <div className="flex items-center gap-2 flex-1 mr-2">
+                    <div className="flex items-center gap-2 flex-1">
                       <input
                         type="text"
                         autoFocus
@@ -280,29 +290,29 @@ export default function ManageCategoriesModal({
                           if (e.key === "Enter") handleRename(cat);
                           if (e.key === "Escape") setEditingId(null);
                         }}
-                        className="flex-1 bg-subtle border border-primary rounded-lg px-2 py-1 text-xs text-txt-main focus:outline-none"
+                        className="flex-1 bg-subtle border border-primary rounded-lg px-2.5 py-1.5 text-base sm:text-sm text-txt-main focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => handleRename(cat)}
-                        className="p-1 rounded-md text-cash-in hover:bg-cash-in-light cursor-pointer"
+                        className="relative p-2 rounded-lg text-cash-in hover:bg-cash-in-light cursor-pointer before:absolute before:-inset-1 before:content-['']"
                         title="Save"
                       >
-                        <Check size={14} />
+                        <Check size={16} />
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="p-1 rounded-md text-txt-muted hover:bg-subtle cursor-pointer"
+                        className="relative p-2 rounded-lg text-txt-muted hover:bg-subtle cursor-pointer before:absolute before:-inset-1 before:content-['']"
                         title="Cancel"
                       >
-                        <X size={14} />
+                        <X size={16} />
                       </button>
                     </div>
                   ) : (
                     <>
-                      <div className="flex items-center gap-2 min-w-0 pr-2">
-                        <Icon size={14} className="text-primary shrink-0" />
+                      <div className="flex items-center gap-3 min-w-0 pr-2">
+                        <Icon size={16} className="text-primary shrink-0" />
                         <span className="font-medium text-txt-main truncate">
                           {cat.name}
                         </span>
@@ -315,36 +325,28 @@ export default function ManageCategoriesModal({
                             setEditingId(cat.id);
                             setEditingName(cat.name);
                           }}
-                          className="p-1.5 rounded-lg text-txt-muted hover:text-primary hover:bg-primary-light transition-colors cursor-pointer"
+                          className="relative p-2 rounded-lg text-txt-muted hover:text-primary hover:bg-primary-light transition-colors cursor-pointer before:absolute before:-inset-1 before:content-['']"
                           title="Rename Category"
                         >
-                          <Edit2 size={13} />
+                          <Edit2 size={15} />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(cat)}
-                          className="p-1.5 rounded-lg text-txt-muted hover:text-cash-out hover:bg-cash-out-light transition-colors cursor-pointer"
+                          className="relative p-2 rounded-lg text-txt-muted hover:text-cash-out hover:bg-cash-out-light transition-colors cursor-pointer before:absolute before:-inset-1 before:content-['']"
                           title="Delete Category"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </>
                   )}
                 </div>
               );
-            })
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full mt-4 py-2.5 rounded-2xl bg-subtle hover:bg-slate-200 dark:hover:bg-slate-800 text-xs font-bold text-txt-main transition-colors cursor-pointer"
-        >
-          Done
-        </button>
+            })}
+          </div>
+        )}
       </div>
-    </div>
+    </ResponsiveModal>
   );
 }

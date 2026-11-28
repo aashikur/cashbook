@@ -5,10 +5,11 @@ import { localDb } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
 import { useAppStore } from "@/store/app-store";
 import CategoryPillSelector from "./CategoryPillSelector";
+import DateTimeInlineBar from "./DateTimeInlineBar";
+import ResponsiveModal from "@/components/ui/ResponsiveModal";
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  X,
 } from "lucide-react";
 
 interface EditLogModalProps {
@@ -43,6 +44,7 @@ export default function EditLogModal({
   const [category, setCategory] = useState("General");
   const [note, setNote] = useState("");
   const [logDate, setLogDate] = useState("");
+  const [logTime, setLogTime] = useState("12:00");
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -61,6 +63,8 @@ export default function EditLogModal({
     setCategory(log.category || "General");
     setNote(log.note.replace(/^\[IN\]\s*/, ""));
     setLogDate(log.logDate || new Date().toISOString().slice(0, 10));
+    const now = new Date();
+    setLogTime(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
     setError("");
   }, [log]);
 
@@ -183,130 +187,127 @@ export default function EditLogModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto">
-      <div className="bg-surface border border-border-default w-full max-w-sm rounded-3xl p-6 shadow-2xl relative animate-in zoom-in-95 duration-150 my-6">
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isIn ? "Edit Cash In Entry" : "Edit Cash Out Entry"}
+      titleClassName={isIn ? "text-cash-in" : "text-cash-out"}
+      footer={
         <button
-          onClick={onClose}
-          className="absolute right-4 top-4 text-txt-muted hover:text-txt-secondary p-1 rounded-full transition-colors cursor-pointer"
+          type="submit"
+          form="edit-log-form"
+          disabled={loading}
+          className={`w-full min-h-[46px] py-3 rounded-xl font-bold text-sm text-white shadow-sm active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 ${
+            isIn
+              ? "bg-cash-in hover:bg-cash-in-hover shadow-cash-in/25"
+              : "bg-cash-out hover:bg-cash-out-hover shadow-cash-out/25"
+          }`}
         >
-          <X size={18} />
+          {loading ? "Saving Changes..." : "Save Changes"}
         </button>
+      }
+    >
+      {/* Cash In vs Cash Out Selector Pills */}
+      <div className="flex bg-subtle p-1 rounded-2xl mb-4">
+        <button
+          type="button"
+          onClick={() => setType("in")}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            isIn
+              ? "bg-cash-in text-white shadow-sm"
+              : "text-txt-secondary hover:text-txt-main"
+          }`}
+        >
+          <ArrowDownLeft size={14} />
+          <span>Cash In</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setType("out")}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            !isIn
+              ? "bg-cash-out text-white shadow-sm"
+              : "text-txt-secondary hover:text-txt-main"
+          }`}
+        >
+          <ArrowUpRight size={14} />
+          <span>Cash Out</span>
+        </button>
+      </div>
 
-        <h3 className="text-base font-bold text-txt-main tracking-tight mb-4">
-          Edit Transaction
-        </h3>
+      {error && (
+        <div className="mb-4 bg-cash-out-light border border-cash-out-border text-cash-out text-xs px-3 py-2.5 rounded-xl">
+          {error}
+        </div>
+      )}
 
-        {/* Cash In vs Cash Out Selector Pills */}
-        <div className="flex bg-subtle p-1 rounded-2xl mb-4">
-          <button
-            type="button"
-            onClick={() => setType("in")}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              isIn
-                ? "bg-cash-in text-white shadow-sm"
-                : "text-txt-secondary hover:text-txt-main"
-            }`}
-          >
-            <ArrowDownLeft size={14} />
-            <span>Cash In</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setType("out")}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              !isIn
-                ? "bg-cash-out text-white shadow-sm"
-                : "text-txt-secondary hover:text-txt-main"
-            }`}
-          >
-            <ArrowUpRight size={14} />
-            <span>Cash Out</span>
-          </button>
+      <form id="edit-log-form" onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-4">
+        {/* Compact Date (left) & Time (right) Row */}
+        <DateTimeInlineBar
+          logDate={logDate}
+          onDateChange={setLogDate}
+          logTime={logTime}
+          onTimeChange={setLogTime}
+        />
+
+        {/* Amount input */}
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
+            Amount
+          </label>
+          <div className="relative">
+            <span
+              className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold pointer-events-none ${
+                isIn ? "text-cash-in" : "text-cash-out"
+              }`}
+            >
+              {currencySymbol}
+            </span>
+            <input
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0.01"
+              required
+              autoComplete="off"
+              data-lpignore="true"
+              data-form-type="other"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full bg-subtle border border-border-default rounded-xl px-3.5 pl-8 py-2.5 text-base font-bold text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            />
+          </div>
         </div>
 
-        {error && (
-          <div className="mb-4 bg-cash-out-light border border-cash-out-border text-cash-out text-xs px-3 py-2.5 rounded-xl">
-            {error}
-          </div>
-        )}
+        {/* Category Pill Selector */}
+        <CategoryPillSelector
+          selectedCategory={category}
+          onSelectCategory={setCategory}
+          availableCustomCategories={customCategories}
+          onAddCustomCategory={(newCat) => {
+            setCustomCategories((prev) =>
+              prev.includes(newCat) ? prev : [...prev, newCat]
+            );
+          }}
+          orgId={orgId}
+        />
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {/* Amount input */}
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-              Amount
-            </label>
-            <div className="relative">
-              <span
-                className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-2xl font-bold ${
-                  isIn ? "text-cash-in" : "text-cash-out"
-                }`}
-              >
-                {currencySymbol}
-              </span>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                required
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full bg-subtle border border-border-default rounded-2xl px-4 pl-9 py-3 text-2xl font-extrabold text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Category Pill Selector */}
-          <CategoryPillSelector
-            selectedCategory={category}
-            onSelectCategory={setCategory}
-            availableCustomCategories={customCategories}
-            onAddCustomCategory={(newCat) => {
-              setCustomCategories((prev) =>
-                prev.includes(newCat) ? prev : [...prev, newCat]
-              );
-            }}
-            orgId={orgId}
+        {/* Remarks (Optional) */}
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
+            Remarks <span className="normal-case font-normal text-txt-muted">(Optional)</span>
+          </label>
+          <input
+            type="text"
+            autoComplete="off"
+            data-lpignore="true"
+            placeholder="e.g. Supermarket, Dinner (Optional)"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
           />
-
-          {/* Remarks (Optional) */}
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-              Remarks <span className="normal-case font-normal text-txt-muted">(Optional)</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Supermarket, Dinner (Optional)"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-xs text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
-            />
-          </div>
-
-          {/* Date */}
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-              Date
-            </label>
-            <input
-              type="date"
-              required
-              value={logDate}
-              onChange={(e) => setLogDate(e.target.value)}
-              className="bg-subtle border border-border-default rounded-xl px-3.5 py-2 text-xs text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors cursor-pointer"
-            />
-          </div>
-
-          {/* Save Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-2xl font-bold text-xs text-white bg-primary hover:bg-primary-hover shadow-md shadow-primary/25 active:scale-95 transition-all cursor-pointer mt-2"
-          >
-            {loading ? "Saving Changes..." : "Save Changes"}
-          </button>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </ResponsiveModal>
   );
 }
