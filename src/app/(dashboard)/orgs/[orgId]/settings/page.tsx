@@ -168,7 +168,7 @@ export default function SettingsPage({ params }: PageProps) {
           }
         })
         .catch((err) => {
-          console.error("Failed to verify workspace:", err);
+          console.error("Failed to verify business:", err);
         });
     }
   }, [orgId, orgs, activeOrg, setActiveOrg]);
@@ -237,7 +237,7 @@ export default function SettingsPage({ params }: PageProps) {
     const confirmed = await confirmDialog({
       title: "Sign Out?",
       description:
-        "You will need to sign back in to access your synced cloud workspaces.",
+        "You will need to sign back in to access your synced cloud businesses.",
       confirmText: "Sign Out",
       cancelText: "Stay Signed In",
       variant: "danger",
@@ -257,10 +257,10 @@ export default function SettingsPage({ params }: PageProps) {
             <Building2 size={30} />
           </div>
           <h1 className="text-xl font-bold text-txt-main tracking-tight">
-            Workspace Not Found
+            Business Not Found
           </h1>
           <p className="text-xs text-txt-secondary max-w-xs">
-            This workspace does not exist or you no longer have access to its
+            This business does not exist or you no longer have access to its
             settings.
           </p>
           <Link
@@ -297,7 +297,7 @@ export default function SettingsPage({ params }: PageProps) {
                 Settings
               </h1>
               <p className="text-xs text-txt-secondary truncate">
-                {currentOrg?.name || "Workspace"} configuration & preferences
+                {currentOrg?.name || "Business"} configuration & preferences
               </p>
             </div>
           </div>
@@ -338,10 +338,10 @@ export default function SettingsPage({ params }: PageProps) {
           <ChevronRight size={18} className="text-txt-muted shrink-0" />
         </button>
 
-        {/* Section 1: Workspace Configuration */}
+        {/* Section 1: Business Configuration */}
         <section className="flex flex-col gap-2">
           <h2 className="px-4 sm:px-1 text-[11px] font-bold uppercase tracking-wider text-txt-muted">
-            Workspace
+            Business
           </h2>
           <div className="bg-surface border-y sm:border border-border-default rounded-none sm:rounded-2xl shadow-none sm:shadow-xs overflow-hidden divide-y divide-border-subtle">
             <SettingsRow
@@ -395,7 +395,7 @@ export default function SettingsPage({ params }: PageProps) {
               icon={<User size={18} />}
               iconBgClass="bg-purple-50 text-purple-600"
               label="Your Profile"
-              subtitle="Personal details, email & workspace role"
+              subtitle="Personal details, email & business role"
               onClick={() => setIsProfileOpen(true)}
             />
           </div>
@@ -419,7 +419,7 @@ export default function SettingsPage({ params }: PageProps) {
                 icon={<ShieldCheck size={18} />}
                 iconBgClass="bg-primary-light text-primary"
                 label="Super Admin Console"
-                subtitle="Platform-wide users & workspace telemetry"
+                subtitle="Platform-wide users & business telemetry"
                 href="/admin"
               />
             </div>

@@ -127,7 +127,7 @@ export default function BookCard({
   const { setActiveExpenseId, setLogType, setAddLogOpen } = useAppStore();
   const { canAddTransaction, canEditBook } = useOrgPermissions();
 
-  // Allows future per-book permission overrides while defaulting to workspace role
+  // Allows future per-book permission overrides while defaulting to business role
   const allowManageBook = canManageBook ?? canEditBook;
   const styles = VIEW_STYLES[viewMode];
   const bookHref = `/orgs/${orgId}/expenses/${id}`;

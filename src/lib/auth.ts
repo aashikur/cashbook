@@ -5,6 +5,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { Resend } from "resend";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
@@ -39,13 +40,35 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: false, // Default false until Resend is configured
+    requireEmailVerification: false, // Default false until Resend domain is verified
+    async sendResetPassword({ user, url }) {
+      const apiKey = process.env.RESEND_API_KEY;
+      if (!apiKey) {
+        console.info(`[Auth] Password reset link for ${user.email}: ${url}`);
+        return;
+      }
+      const resend = new Resend(apiKey);
+      const from = process.env.EMAIL_FROM || "CashBook <onboarding@resend.dev>";
+      await resend.emails.send({
+        from,
+        to: user.email,
+        subject: "Reset your CashBook password",
+        html: `<p>Hi ${user.name || "there"},</p><p>Click the link below to reset your CashBook password:</p><p><a href="${url}">Reset Password</a></p><p>If you didn't request this, you can safely ignore this email.</p>`,
+      });
+    },
   },
 
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID || "mock-client-id",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "mock-client-secret",
+    },
+  },
+
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
     },
   },
 

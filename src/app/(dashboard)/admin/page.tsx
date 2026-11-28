@@ -152,7 +152,7 @@ export default function AdminConsolePage() {
     return list;
   }, [data?.users, searchQuery, sortBy]);
 
-  // Filtered & Sorted Workspaces
+  // Filtered & Sorted Businesses
   const filteredOrgs = useMemo(() => {
     if (!data?.organizations) return [];
     const q = searchQuery.toLowerCase().trim();
@@ -328,11 +328,11 @@ export default function AdminConsolePage() {
               </span>
             </div>
 
-            {/* Total Workspaces */}
+            {/* Total Businesses */}
             <div className="p-4 rounded-2xl bg-surface border border-border-default shadow-xs flex flex-col justify-between hover:border-border-strong hover:shadow-sm transition-all group">
               <div className="flex items-center justify-between text-txt-muted">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-                  Workspaces
+                  Businesses
                 </span>
                 <div className="w-7 h-7 rounded-lg bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform">
                   <Building2 size={14} />
@@ -426,7 +426,7 @@ export default function AdminConsolePage() {
               }`}
             >
               <Building2 size={14} />
-              <span>Workspaces</span>
+              <span>Businesses</span>
               <span
                 className={`text-[10px] font-extrabold px-1.5 py-0.2 rounded-md ${
                   activeTab === "orgs"
@@ -451,8 +451,8 @@ export default function AdminConsolePage() {
                 type="text"
                 placeholder={
                   activeTab === "users"
-                    ? "Search name, email, workspace…"
-                    : "Search workspace or owner…"
+                    ? "Search name, email, business…"
+                    : "Search business or owner…"
                 }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -494,8 +494,8 @@ export default function AdminConsolePage() {
                 ? "user"
                 : "users"
               : filteredOrgs.length === 1
-              ? "workspace"
-              : "workspaces"}
+              ? "business"
+              : "businesses"}
             {searchQuery && ` matching "${searchQuery}"`}
           </span>
 
@@ -598,9 +598,9 @@ export default function AdminConsolePage() {
                       </div>
                     </div>
 
-                    {/* Right: Workspaces Owned & Meta */}
+                    {/* Right: Businesses Owned & Meta */}
                     <div className="flex flex-col sm:items-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border-subtle">
-                      {/* Workspaces Badges */}
+                      {/* Businesses Badges */}
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {u.ownedOrgs.length > 0 ? (
                           u.ownedOrgs.map((org) => (
@@ -618,7 +618,7 @@ export default function AdminConsolePage() {
                           ))
                         ) : (
                           <span className="text-[10px] text-txt-muted italic">
-                            No owned workspaces
+                            No owned businesses
                           </span>
                         )}
                       </div>
@@ -649,7 +649,7 @@ export default function AdminConsolePage() {
           </div>
         )}
 
-        {/* Workspaces List View */}
+        {/* Businesses List View */}
         {activeTab === "orgs" && (
           <div className="flex flex-col gap-2.5">
             {filteredOrgs.length === 0 ? (
@@ -657,7 +657,7 @@ export default function AdminConsolePage() {
                 <div className="w-10 h-10 rounded-2xl bg-subtle flex items-center justify-center text-txt-muted">
                   <Building2 size={18} />
                 </div>
-                <span className="text-xs font-semibold text-txt-main">No workspaces found</span>
+                <span className="text-xs font-semibold text-txt-main">No businesses found</span>
                 <span className="text-[11px] text-txt-muted max-w-xs">
                   {searchQuery
                     ? `No organization matched "${searchQuery}". Try a different search term.`

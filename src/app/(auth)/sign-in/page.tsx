@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn } from "@/lib/auth-client";
+import { getOAuthErrorMessage, getSafeCallbackUrl, signIn } from "@/lib/auth-client";
 import { ArrowRight, Eye, EyeOff, Lock, Mail, Wallet } from "lucide-react";
 
 export default function SignInPage() {
@@ -12,8 +12,16 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [callbackUrl, setCallbackUrl] = useState("/dashboard");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setCallbackUrl(getSafeCallbackUrl(params.get("callbackUrl")));
+    const oauthError = getOAuthErrorMessage(params.get("error"));
+    if (oauthError) setError(oauthError);
+  }, []);
 
   async function handleEmailSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -24,7 +32,7 @@ export default function SignInPage() {
       if (authError) {
         setError(authError.message ?? "Invalid email or password.");
       } else {
-        router.push("/dashboard");
+        router.push(callbackUrl);
       }
     } finally {
       setLoading(false);
@@ -32,9 +40,22 @@ export default function SignInPage() {
   }
 
   async function handleGoogleSignIn() {
+    setError("");
     setGoogleLoading(true);
-    await signIn.social({ provider: "google", callbackURL: "/dashboard" });
-    setGoogleLoading(false);
+    try {
+      const { error: authError } = await signIn.social({
+        provider: "google",
+        callbackURL: callbackUrl,
+        errorCallbackURL: "/sign-in",
+      });
+      if (authError) {
+        setError(authError.message ?? "Could not start Google sign-in.");
+        setGoogleLoading(false);
+      }
+    } catch {
+      setError("Could not connect to Google sign-in. Please try again.");
+      setGoogleLoading(false);
+    }
   }
 
   return (
@@ -155,15 +176,12 @@ export default function SignInPage() {
 
           {/* Forgot password */}
           <div className="flex justify-end mt-0.5">
-            <button
-              type="button"
-              onClick={() =>
-                alert("Please check your email or contact your workspace admin to reset password.")
-              }
-              className="text-xs font-medium text-txt-secondary hover:text-primary transition-colors cursor-pointer"
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-txt-secondary hover:text-primary transition-colors"
             >
               Forgot password?
-            </button>
+            </Link>
           </div>
         </div>
 

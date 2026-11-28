@@ -252,7 +252,7 @@ export default function ManageCategoriesModal({
 
           {/* Custom categories */}
           <div className="text-[10px] font-bold text-txt-muted uppercase tracking-wider pt-3 pb-0.5">
-            Custom Workspace Categories ({customCategories.length})
+            Custom Business Categories ({customCategories.length})
           </div>
 
           {customCategories.length === 0 ? (

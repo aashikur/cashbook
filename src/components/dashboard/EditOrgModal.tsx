@@ -68,7 +68,7 @@ export default function EditOrgModal() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to update workspace");
+        setError(data.error || "Failed to update business");
         return;
       }
 
@@ -80,7 +80,7 @@ export default function EditOrgModal() {
 
       setEditOrgOpen(false);
     } catch {
-      setError("Network error while updating workspace");
+      setError("Network error while updating business");
     } finally {
       setLoading(false);
     }
@@ -90,10 +90,10 @@ export default function EditOrgModal() {
     if (!orgToEdit) return;
 
     const confirmed = await confirmDialog({
-      title: "Delete Workspace?",
-      description: `Are you sure you want to permanently delete "${orgToEdit.name}"?\n\nThis will remove all associated ledger books, transaction logs, and attachments for this workspace.`,
-      confirmText: "Delete Workspace",
-      cancelText: "Keep Workspace",
+      title: "Delete Business?",
+      description: `Are you sure you want to permanently delete "${orgToEdit.name}"?\n\nThis will remove all associated ledger books, transaction logs, and attachments for this business.`,
+      confirmText: "Delete Business",
+      cancelText: "Keep Business",
       variant: "danger",
       icon: "trash",
     });
@@ -109,7 +109,7 @@ export default function EditOrgModal() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to delete workspace");
+        setError(data.error || "Failed to delete business");
         return;
       }
 
@@ -123,7 +123,7 @@ export default function EditOrgModal() {
       setEditOrgOpen(false);
       router.push("/dashboard");
     } catch {
-      setError("Network error while deleting workspace");
+      setError("Network error while deleting business");
     } finally {
       setLoading(false);
     }
@@ -145,10 +145,10 @@ export default function EditOrgModal() {
           </div>
           <div>
             <h2 className="text-base font-bold text-txt-main">
-              Workspace Settings
+              Business Settings
             </h2>
             <p className="text-xs text-txt-secondary">
-              Edit name, default currency or delete workspace
+              Edit name, default currency or delete business
             </p>
           </div>
         </div>
@@ -162,7 +162,7 @@ export default function EditOrgModal() {
         <form onSubmit={handleUpdate} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-txt-secondary">
-              Workspace Name *
+              Business Name *
             </label>
             <input
               type="text"
@@ -197,7 +197,7 @@ export default function EditOrgModal() {
             </label>
             <textarea
               rows={2}
-              placeholder="Brief description of this workspace"
+              placeholder="Brief description of this business"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="bg-subtle border border-border-default rounded-xl px-3.5 py-2 text-xs text-txt-main placeholder:text-txt-muted focus:outline-none focus:border-primary focus:bg-surface transition-colors resize-none"
@@ -210,7 +210,7 @@ export default function EditOrgModal() {
               disabled={loading}
               className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-hover active:scale-95 text-xs font-semibold text-white shadow-sm shadow-primary/20 transition-all disabled:opacity-50 cursor-pointer"
             >
-              {loading ? "Saving Changes..." : "Save Workspace Changes"}
+              {loading ? "Saving Changes..." : "Save Business Changes"}
             </button>
 
             {orgToEdit.role === "admin" && (
@@ -221,7 +221,7 @@ export default function EditOrgModal() {
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-cash-out hover:bg-cash-out-light border border-transparent hover:border-cash-out-border transition-colors cursor-pointer"
               >
                 <Trash2 size={14} />
-                <span>Delete Workspace Permanently</span>
+                <span>Delete Business Permanently</span>
               </button>
             )}
           </div>

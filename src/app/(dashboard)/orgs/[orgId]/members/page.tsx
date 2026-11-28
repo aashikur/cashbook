@@ -154,7 +154,7 @@ export default function MembersPage({ params }: PageProps) {
 
   async function handleRemoveMember(userId: string) {
     const confirmed = await confirmDialog({
-      title: "Remove Workspace Member?",
+      title: "Remove Business Member?",
       description:
         "Are you sure you want to remove this member? They will lose access to all organization ledgers.",
       confirmText: "Remove Member",
@@ -202,7 +202,7 @@ export default function MembersPage({ params }: PageProps) {
             Organization Not Found
           </h1>
           <p className="text-xs text-txt-secondary max-w-xs">
-            This workspace does not exist or you do not have permission to manage its members.
+            This business does not exist or you do not have permission to manage its members.
           </p>
           <Link
             href="/dashboard"
@@ -244,7 +244,7 @@ export default function MembersPage({ params }: PageProps) {
               <p className="text-xs text-txt-secondary truncate">
                 Manage Admin & Viewer roles for{" "}
                 <span className="font-semibold text-txt-main">
-                  {activeOrg?.name || "this workspace"}
+                  {activeOrg?.name || "this business"}
                 </span>
               </p>
             </div>
@@ -318,7 +318,7 @@ export default function MembersPage({ params }: PageProps) {
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-xs font-bold text-txt-muted uppercase tracking-wider">
-              Workspace Members
+              Business Members
             </h2>
             {!showSkeleton && (
               <span className="text-[11px] font-semibold text-txt-secondary bg-surface border border-border-default px-2.5 py-0.5 rounded-full shadow-2xs">
@@ -360,7 +360,7 @@ export default function MembersPage({ params }: PageProps) {
                 No members found
               </div>
               <p className="text-xs text-txt-muted max-w-xs">
-                Invite team members or auditors above to collaborate on this workspace.
+                Invite team members or auditors above to collaborate on this business.
               </p>
             </div>
           ) : (

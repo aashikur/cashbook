@@ -177,7 +177,7 @@ export default function NotificationBell() {
                 </div>
                 <p className="text-xs font-medium text-txt-main">No pending invitations</p>
                 <p className="text-[11px] text-txt-muted max-w-[200px]">
-                  When someone invites you to their workspace, it will appear here.
+                  When someone invites you to their business, it will appear here.
                 </p>
               </div>
             ) : (

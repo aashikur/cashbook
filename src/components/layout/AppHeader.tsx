@@ -117,7 +117,7 @@ export default function AppHeader() {
     : false;
 
   const displayName =
-    activeOrg?.name || session?.user?.name || "My Workspace";
+    activeOrg?.name || session?.user?.name || "My Business";
 
   const initials = displayName
     .split(" ")
@@ -159,7 +159,7 @@ export default function AppHeader() {
               className="fixed left-3 right-3 top-[64px] w-auto sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-80 bg-surface border border-border-default rounded-3xl sm:rounded-2xl shadow-2xl py-2.5 z-50 animate-in fade-in zoom-in-95 duration-150"
             >
               <div className="px-4 py-2 text-[11px] font-bold text-txt-muted uppercase tracking-wider truncate">
-                Select Your Business / Workspace
+                Select Your Business / Business
               </div>
 
               <div className="flex flex-col gap-1 px-2 max-h-64 overflow-y-auto">
@@ -197,7 +197,7 @@ export default function AppHeader() {
                           setIsDropdownOpen(false);
                         }}
                         className="relative min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-txt-muted hover:text-primary hover:bg-surface/80 active:scale-90 transition-all cursor-pointer touch-manipulation before:absolute before:-inset-1 before:content-['']"
-                        title="Edit Workspace"
+                        title="Edit Business"
                         aria-label={`Edit ${org.name}`}
                       >
                         <Settings size={16} />
@@ -218,7 +218,7 @@ export default function AppHeader() {
                 className="w-full min-h-[48px] flex items-center gap-3 px-4 py-2.5 text-sm sm:text-xs font-semibold text-primary hover:bg-primary-light active:scale-[0.99] transition-all cursor-pointer touch-manipulation"
               >
                 <Plus size={16} />
-                <span>Create New Workspace</span>
+                <span>Create New Business</span>
               </button>
 
               {/* Developer Attribution (Read-only) */}
@@ -262,7 +262,7 @@ export default function AppHeader() {
             </Link>
           )}
 
-          {/* Workspace Invitations Notification Bell */}
+          {/* Business Invitations Notification Bell */}
           <NotificationBell />
 
           {activeOrg && (

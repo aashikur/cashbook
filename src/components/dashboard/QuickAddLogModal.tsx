@@ -185,7 +185,7 @@ export default function QuickAddLogModal({
       return;
     }
     if (activeOrg?.role !== "admin") {
-      setError("Forbidden: Only workspace editors can record transactions");
+      setError("Forbidden: Only business editors can record transactions");
       return;
     }
 

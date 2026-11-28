@@ -172,8 +172,9 @@ All `/api/v1/orgs/:orgId/*` routes validate the user's session cookie/Bearer tok
 | `GET` | `/api/v1/auth/google/callback` | Public | `?code=...&state=...` | Links/creates Google user & sets session |
 | `POST` | `/api/v1/auth/logout` | Authenticated | — | Revokes active session |
 | `POST` | `/api/v1/auth/reset-password` | Public | `{ email }` or `{ token, newPassword }` | Sends reset email or updates password |
-| `GET` | `/api/v1/users/me` | Authenticated | — | Returns current `User` profile |
-| `PATCH` | `/api/v1/users/me` | Authenticated | `{ displayName?, avatarUrl? }` | Updates current `User` profile |
+| `GET` | `/api/v1/users/me` | Authenticated | — | Returns current `User` profile, `providers[]`, and `hasPassword` |
+| `PATCH` | `/api/v1/users/me` | Authenticated | `{ displayName }` | Updates current `User` display name |
+| `POST` | `/api/v1/users/me/set-password` | Authenticated | `{ newPassword }` | Sets initial password for OAuth-only user |
 
 ### 3.2 Organizations
 | Method | Endpoint | Access | Request / Query Params | Response / Description |

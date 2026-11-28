@@ -124,7 +124,7 @@ export default function DashboardPage() {
     });
   }, [filteredExpenses, sortOption]);
 
-  // 3. Query all workspace logs to compute total balance across all books
+  // 3. Query all business logs to compute total balance across all books
   const allWorkspaceLogs = useLiveQuery(
     async () => {
       if (!activeOrg) return [];
@@ -262,17 +262,17 @@ export default function DashboardPage() {
             <BookOpen size={26} />
           </div>
           <h2 className="text-xl font-bold text-txt-main">
-            No Workspace Selected
+            No Business Selected
           </h2>
           <p className="text-xs text-txt-secondary max-w-xs">
-            Create your first workspace or ledger account to start tracking books.
+            Create your first business or ledger account to start tracking books.
           </p>
           <button
             onClick={() => setOrgSwitcherOpen(true)}
             className="flex items-center gap-2 px-5 py-3 rounded-full bg-primary hover:bg-primary-hover text-xs font-bold text-white shadow-md shadow-primary/20 active:scale-95 transition-all cursor-pointer"
           >
             <Plus size={16} />
-            <span>Create Workspace</span>
+            <span>Create Business</span>
           </button>
           <CreateOrgModal />
         </main>
@@ -301,7 +301,7 @@ export default function DashboardPage() {
         {/* Compact Balance Bar (consistent with Entry Books LedgerSummaryCard) */}
         {!isSearchOpen && (
           <section
-            aria-label="Workspace balance summary"
+            aria-label="Business balance summary"
             className="mx-4 sm:mx-0 bg-surface border border-border-default rounded-2xl px-4 py-3 shadow-xs flex items-center justify-between gap-3"
           >
             <div className="flex flex-col min-w-0">

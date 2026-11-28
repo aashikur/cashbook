@@ -38,6 +38,10 @@ The collection comes pre-configured with the following variables:
 | **Auth** | `POST` | `/api/auth/sign-in/email` | Public | Sign in with email and password |
 | **Auth** | `POST` | `/api/auth/sign-up/email` | Public | Create new account |
 | **Auth** | `POST` | `/api/auth/sign-out` | Authenticated | Invalidate session cookie |
+| **Auth** | `POST` | `/api/auth/request-password-reset` | Public | Request password reset email |
+| **Users** | `GET` | `/api/v1/users/me` | Authenticated | Get profile, linked providers, and `hasPassword` |
+| **Users** | `PATCH` | `/api/v1/users/me` | Authenticated | Update display name |
+| **Users** | `POST` | `/api/v1/users/me/set-password` | Authenticated | Set initial password for OAuth-only user |
 | **Organizations** | `GET` | `/api/v1/orgs` | Member | List accessible organizations |
 | **Organizations** | `POST` | `/api/v1/orgs` | Authenticated | Create a new organization |
 | **Organizations** | `GET` | `/api/v1/orgs/:orgId` | Member | Get active organization metadata |

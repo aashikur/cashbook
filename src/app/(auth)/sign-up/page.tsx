@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn, signUp } from "@/lib/auth-client";
+import { getOAuthErrorMessage, getSafeCallbackUrl, signIn, signUp } from "@/lib/auth-client";
 import { ArrowRight, Eye, EyeOff, Lock, Mail, User, Wallet } from "lucide-react";
 
 export default function SignUpPage() {
@@ -13,8 +13,16 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [callbackUrl, setCallbackUrl] = useState("/dashboard");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setCallbackUrl(getSafeCallbackUrl(params.get("callbackUrl")));
+    const oauthError = getOAuthErrorMessage(params.get("error"));
+    if (oauthError) setError(oauthError);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,7 +37,7 @@ export default function SignUpPage() {
       if (authError) {
         setError(authError.message ?? "Could not create account.");
       } else {
-        router.push("/dashboard");
+        router.push(callbackUrl);
       }
     } finally {
       setLoading(false);
@@ -37,9 +45,22 @@ export default function SignUpPage() {
   }
 
   async function handleGoogleSignUp() {
+    setError("");
     setGoogleLoading(true);
-    await signIn.social({ provider: "google", callbackURL: "/dashboard" });
-    setGoogleLoading(false);
+    try {
+      const { error: authError } = await signIn.social({
+        provider: "google",
+        callbackURL: callbackUrl,
+        errorCallbackURL: "/sign-up",
+      });
+      if (authError) {
+        setError(authError.message ?? "Could not start Google sign-in.");
+        setGoogleLoading(false);
+      }
+    } catch {
+      setError("Could not connect to Google sign-in. Please try again.");
+      setGoogleLoading(false);
+    }
   }
 
   return (

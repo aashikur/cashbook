@@ -13,6 +13,8 @@ const PUBLIC_PREFIXES = [
 const AUTH_ROUTES = [
   "/sign-in",
   "/sign-up",
+  "/forgot-password",
+  "/reset-password",
 ];
 
 export async function middleware(request: NextRequest) {

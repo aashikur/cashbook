@@ -89,7 +89,7 @@ export default function EditLogModal({
     e.preventDefault();
     if (!log) return;
     if (activeOrg?.role !== "admin") {
-      setError("Forbidden: Only workspace editors can modify transactions");
+      setError("Forbidden: Only business editors can modify transactions");
       return;
     }
 

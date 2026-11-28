@@ -31,6 +31,12 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "mock-client-secret",
     },
   },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
   plugins: [nextCookies()],
 });
 ```
@@ -49,12 +55,20 @@ export const { GET, POST } = toNextJsHandler(auth);
 
 - Intercepts incoming requests.
 - Protects all `/dashboard`, `/orgs/*`, and `/api/v1/*` routes.
-- Whitelists `/sign-in`, `/sign-up`, and `/api/auth/*`.
+- Whitelists `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, and `/api/auth/*`.
 - Redirects unauthenticated traffic to `/sign-in`.
 
 ---
 
-## 4. RBAC Tenant Guard (`src/lib/auth-helpers.ts`)
+## 4. Profile & Password Management
+
+- **`GET / PATCH /api/v1/users/me`**: Returns user profile with linked `providers[]` and `hasPassword`, and updates `displayName`.
+- **`POST /api/v1/users/me/set-password`**: Allows Google-only users to attach an email/password `credential` row to their existing `user.id` via `auth.api.setPassword`.
+- **Password Reset (`/forgot-password`, `/reset-password`)**: Uses Better Auth's `requestPasswordReset` / `resetPassword` wired to Resend (`sendResetPassword` in `src/lib/auth.ts`).
+
+---
+
+## 5. RBAC Tenant Guard (`src/lib/auth-helpers.ts`)
 
 ```typescript
 export async function requireOrgMember(orgId: string, requiredRole?: "admin")

@@ -66,7 +66,7 @@ export default function OrganizationEntryPage({ params }: PageProps) {
           Organization Not Found
         </h1>
         <p className="text-xs text-txt-secondary max-w-xs">
-          This workspace does not exist or you do not have permission to view it.
+          This business does not exist or you do not have permission to view it.
         </p>
         <Link
           href="/dashboard"

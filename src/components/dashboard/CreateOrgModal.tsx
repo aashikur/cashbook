@@ -82,7 +82,7 @@ export default function CreateOrgModal() {
               Create Organization
             </h2>
             <p className="text-xs text-txt-secondary">
-              Personal or company ledger workspace
+              Personal or company ledger business
             </p>
           </div>
         </div>
@@ -96,7 +96,7 @@ export default function CreateOrgModal() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-txt-secondary">
-              Workspace Name *
+              Business Name *
             </label>
             <input
               type="text"
@@ -132,7 +132,7 @@ export default function CreateOrgModal() {
             </label>
             <textarea
               rows={2}
-              placeholder="Brief description of this workspace"
+              placeholder="Brief description of this business"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="bg-subtle border border-border-default rounded-xl px-3.5 py-2 text-xs text-txt-main placeholder:text-txt-muted focus:outline-none focus:border-primary focus:bg-surface transition-colors resize-none"
@@ -152,7 +152,7 @@ export default function CreateOrgModal() {
               disabled={loading}
               className="flex-1 py-2.5 rounded-xl bg-primary hover:bg-primary-hover active:scale-95 text-xs font-semibold text-white shadow-sm shadow-primary/20 transition-all disabled:opacity-50 cursor-pointer"
             >
-              {loading ? "Creating..." : "Save Workspace"}
+              {loading ? "Creating..." : "Save Business"}
             </button>
           </div>
         </form>
