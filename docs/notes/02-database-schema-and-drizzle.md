@@ -42,10 +42,13 @@ In distributed offline-first systems, **hard deleting records (`DELETE FROM ...`
 
 ```
 users (Better Auth)
-  └── organizations (Multi-tenant workspaces)
-        ├── org_members (RBAC: admin vs viewer)
-        ├── expenses (Ledger categories with running totalSpent & logCount)
-        └── daily_logs (Historical entries with R2 receipt attachment jsonb)
+  ├── organizations (Multi-tenant workspaces)
+  │     ├── org_members (RBAC: admin vs viewer)
+  │     ├── expenses (Ledger categories with running totalSpent & logCount)
+  │     ├── daily_logs (Historical entries with R2 receipt attachment jsonb)
+  │     └── categories (Custom transaction tags)
+  └── faq_categories (Platform knowledge base topics)
+        └── faqs (Video guides, answers, sort orders & published status)
 ```
 
 ### Running Drizzle Migrations

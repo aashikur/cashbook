@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppStore } from "@/store/app-store";
-import { BookOpen, CreditCard, Settings } from "lucide-react";
+import { BookOpen, HelpCircle, Settings } from "lucide-react";
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -14,10 +14,11 @@ export default function BottomNav() {
     pathname === "/dashboard" ||
     (pathname.startsWith("/orgs") &&
       !pathname.includes("/reports") &&
+      !pathname.includes("/help") &&
       !pathname.includes("/settings") &&
       !pathname.includes("/members") &&
       !pathname.includes("/expenses"));
-  const isReportsActive = pathname.includes("/reports");
+  const isHelpActive = pathname.includes("/help");
   const isSettingsActive =
     pathname.includes("/settings") || pathname.includes("/members");
 
@@ -42,17 +43,17 @@ export default function BottomNav() {
           <span>Books</span>
         </Link>
 
-        {/* Tab 2: Transactions / Reports */}
+        {/* Tab 2: Help & Support */}
         <Link
-          href={activeOrg ? `/orgs/${activeOrg.id}/reports` : "/dashboard"}
+          href={activeOrg ? `/orgs/${activeOrg.id}/help` : "/dashboard"}
           className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-colors ${
-            isReportsActive
+            isHelpActive
               ? "text-primary"
               : "text-txt-muted hover:text-txt-secondary"
           }`}
         >
-          <CreditCard size={20} strokeWidth={isReportsActive ? 2.5 : 2} />
-          <span>Transactions</span>
+          <HelpCircle size={20} strokeWidth={isHelpActive ? 2.5 : 2} />
+          <span>Help</span>
         </Link>
 
         {/* Tab 3: Settings Hub */}

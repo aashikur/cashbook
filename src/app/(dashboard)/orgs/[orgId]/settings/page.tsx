@@ -22,6 +22,7 @@ import {
   ArrowLeft,
   Building2,
   ChevronRight,
+  FileText,
   Lock,
   LogOut,
   ShieldCheck,
@@ -384,6 +385,14 @@ export default function SettingsPage({ params }: PageProps) {
               label="Team & Access Control"
               subtitle="Manage members, roles & pending invitations"
               href={`/orgs/${orgId}/members`}
+            />
+
+            <SettingsRow
+              icon={<FileText size={18} />}
+              iconBgClass="bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
+              label="Download Reports"
+              subtitle="Cash flow analytics, summaries & statement export"
+              href={`/orgs/${orgId}/reports`}
             />
 
             <SettingsRow

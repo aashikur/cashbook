@@ -71,6 +71,17 @@ The collection comes pre-configured with the following variables:
 | **Categories** | `DELETE` | `/api/v1/orgs/:orgId/categories/:id` | Admin | Delete category & move logs to General |
 | **Sync** | `GET` | `/api/v1/orgs/:orgId/sync?since=` | Member | Delta sync for offline Dexie |
 | **Reports** | `GET` | `/api/v1/orgs/:orgId/reports/summary?year=&month=` | Member | Cash In, Cash Out, Net Balance & breakdowns (active books only) |
+| **Help & Support** | `GET` | `/api/v1/help/categories` | Member | Active FAQ categories with published question counts |
+| **Help & Support** | `GET` | `/api/v1/help/faqs?categoryId=&featured=true&search=` | Member | Published FAQs with video links |
+| **Help & Support** | `GET` | `/api/v1/help/faqs/:faqId` | Member | Single FAQ details with category metadata |
+| **Admin Help** | `GET` | `/api/v1/admin/help/categories` | Super Admin | All FAQ categories including inactive |
+| **Admin Help** | `POST` | `/api/v1/admin/help/categories` | Super Admin | Create new FAQ category |
+| **Admin Help** | `PATCH` | `/api/v1/admin/help/categories/:id` | Super Admin | Update category metadata |
+| **Admin Help** | `DELETE` | `/api/v1/admin/help/categories/:id` | Super Admin | Delete category (cascades to FAQs) |
+| **Admin Help** | `GET` | `/api/v1/admin/help/faqs` | Super Admin | All FAQs including unpublished |
+| **Admin Help** | `POST` | `/api/v1/admin/help/faqs` | Super Admin | Create new FAQ with video URL |
+| **Admin Help** | `PATCH` | `/api/v1/admin/help/faqs/:id` | Super Admin | Update FAQ content or video link |
+| **Admin Help** | `DELETE` | `/api/v1/admin/help/faqs/:id` | Super Admin | Permanently delete FAQ item |
 
 ---
 

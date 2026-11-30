@@ -1354,6 +1354,313 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "9. Help & Knowledge Base",
+      "item": [
+        {
+          "name": "List Help Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/help/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "help",
+                "categories"
+              ]
+            },
+            "description": "Lists active help and tutorial categories with published FAQ counts."
+          },
+          "response": []
+        },
+        {
+          "name": "List FAQs & Video Tutorials",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/help/faqs?categoryId=&featured=true&search=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "help",
+                "faqs"
+              ],
+              "query": [
+                {
+                  "key": "categoryId",
+                  "value": "",
+                  "description": "Filter by category ID"
+                },
+                {
+                  "key": "featured",
+                  "value": "true",
+                  "description": "Filter for top horizontal video carousel"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Search keyword in question or answer"
+                }
+              ]
+            },
+            "description": "Fetches published FAQs and video guides."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single FAQ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/help/faqs/{{faqId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "help",
+                "faqs",
+                "{{faqId}}"
+              ]
+            },
+            "description": "Retrieves detailed FAQ guide and video metadata."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Admin Help Management",
+      "item": [
+        {
+          "name": "List All Categories (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "categories"
+              ]
+            },
+            "description": "Super admin view of all categories (active and inactive)."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Help Category (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Basics\",\n  \"slug\": \"basics\",\n  \"description\": \"Core accounting and book management concepts\",\n  \"icon\": \"BookOpen\",\n  \"sortOrder\": 1,\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "categories"
+              ]
+            },
+            "description": "Creates a new category for tutorials and FAQs."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Help Category (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Basics & Getting Started\",\n  \"sortOrder\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/categories/{{faqCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "categories",
+                "{{faqCategoryId}}"
+              ]
+            },
+            "description": "Updates category properties."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Help Category (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/categories/{{faqCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "categories",
+                "{{faqCategoryId}}"
+              ]
+            },
+            "description": "Deletes category and cascades to its FAQs."
+          },
+          "response": []
+        },
+        {
+          "name": "List All FAQs (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/faqs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "faqs"
+              ]
+            },
+            "description": "Lists all FAQs including draft/unpublished."
+          },
+          "response": []
+        },
+        {
+          "name": "Create FAQ (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{faqCategoryId}}\",\n  \"question\": \"How to use CashBook App?\",\n  \"answer\": \"Create books and start recording daily cash inflows and outflows.\",\n  \"videoUrl\": \"https://www.youtube.com/watch?v=dQw4w9WgXcQ\",\n  \"videoProvider\": \"youtube\",\n  \"isFeatured\": true,\n  \"isPublished\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/faqs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "faqs"
+              ]
+            },
+            "description": "Creates a new FAQ question with optional video guide."
+          },
+          "response": []
+        },
+        {
+          "name": "Update FAQ (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"How to use CashBook App for Multi-business?\",\n  \"isFeatured\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/faqs/{{faqId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "faqs",
+                "{{faqId}}"
+              ]
+            },
+            "description": "Updates FAQ question, answer, or video."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete FAQ (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/help/faqs/{{faqId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "help",
+                "faqs",
+                "{{faqId}}"
+              ]
+            },
+            "description": "Permanently deletes FAQ."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

@@ -4,3 +4,4 @@ export * from "./organizations";
 export * from "./expenses";
 export * from "./dailyLogs";
 export * from "./categories";
+export * from "./help";

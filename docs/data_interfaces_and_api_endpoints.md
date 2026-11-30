@@ -146,6 +146,41 @@ export interface SyncQueueItem {
 }
 ```
 
+### 1.7 `faq_categories` (Help & Support Topic Categories)
+```typescript
+export interface FaqCategory {
+  id: string;                  // Primary Key (UUID)
+  name: string;                // e.g. "Basics", "Business Profile", "Cash Entries"
+  slug: string;                // Unique slug for URL/routing
+  description?: string;
+  icon: string;                // Lucide icon name (default: "HelpCircle")
+  sortOrder: number;           // Integer ordering
+  isActive: boolean;           // Active status toggle
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+### 1.8 `faqs` (Help Articles & Video Guides)
+```typescript
+export interface FaqItem {
+  id: string;                  // Primary Key (UUID)
+  categoryId: string;          // FK -> faq_categories.id
+  question: string;            // Question title
+  answer: string;              // Detailed answer markdown/text
+  videoUrl?: string;           // Optional YouTube or custom video URL
+  videoProvider: string;       // Default: "youtube"
+  thumbnailUrl?: string;       // Optional custom poster/thumbnail
+  sortOrder: number;           // Integer ordering
+  isFeatured: boolean;         // Featured in horizontal video carousel
+  isPublished: boolean;        // Published visibility toggle
+  createdBy?: string;          // FK -> user.id
+  updatedBy?: string;          // FK -> user.id
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
 ---
 
 ## 2. Database Indexes (10–15 Year Query Optimization)
@@ -227,3 +262,22 @@ All `/api/v1/orgs/:orgId/*` routes validate the user's session cookie/Bearer tok
 | Method | Endpoint | Access | Request / Query Params | Response / Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/admin/overview` | Super Admin (`mdaashikur@gmail.com`) | — | Returns platform metrics (total users, orgs, books, logs), full user directory, and workspace book mappings |
+
+### 3.8 Help & Knowledge Base
+| Method | Endpoint | Access | Request / Query Params | Response / Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/help/categories` | Authenticated | — | Returns active `FaqCategory[]` with published FAQ counts |
+| `GET` | `/api/v1/help/faqs` | Authenticated | `?categoryId=&featured=true&search=` | Returns published `FaqItem[]` with category join |
+| `GET` | `/api/v1/help/faqs/:faqId` | Authenticated | — | Returns single `FaqItem` with full category metadata |
+
+### 3.9 Platform Admin Help & Video Management (Super Admin)
+| Method | Endpoint | Access | Request / Query Params | Response / Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/admin/help/categories` | Super Admin | — | Returns all categories (including inactive) with counts |
+| `POST` | `/api/v1/admin/help/categories` | Super Admin | `{ name, slug?, description?, icon?, sortOrder?, isActive? }` | Creates new FAQ category |
+| `PATCH` | `/api/v1/admin/help/categories/:categoryId` | Super Admin | `{ name?, slug?, description?, icon?, sortOrder?, isActive? }` | Updates category metadata or active status |
+| `DELETE` | `/api/v1/admin/help/categories/:categoryId` | Super Admin | — | Deletes category and cascades deletion to FAQs |
+| `GET` | `/api/v1/admin/help/faqs` | Super Admin | — | Returns all FAQs (including unpublished) |
+| `POST` | `/api/v1/admin/help/faqs` | Super Admin | `{ categoryId, question, answer, videoUrl?, videoProvider?, sortOrder?, isFeatured?, isPublished? }` | Creates new FAQ guide item |
+| `PATCH` | `/api/v1/admin/help/faqs/:faqId` | Super Admin | `{ categoryId?, question?, answer?, videoUrl?, sortOrder?, isFeatured?, isPublished? }` | Updates FAQ content or video link |
+| `DELETE` | `/api/v1/admin/help/faqs/:faqId` | Super Admin | — | Permanently deletes FAQ item |
