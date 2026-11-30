@@ -6,13 +6,11 @@ import { useSession } from "@/lib/auth-client";
 import { localDb } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
 import { compressReceiptImage } from "@/lib/image-compression";
+import { uploadReceiptAttachment } from "@/lib/receipt-upload";
 import CategoryPillSelector from "./CategoryPillSelector";
 import DateTimeInlineBar from "./DateTimeInlineBar";
+import ReceiptAttachmentField from "./ReceiptAttachmentField";
 import ResponsiveModal from "@/components/ui/ResponsiveModal";
-import {
-  Camera,
-  Trash2,
-} from "lucide-react";
 
 interface QuickAddLogModalProps {
   onLogged?: () => void;
@@ -532,45 +530,12 @@ export default function QuickAddLogModal({
           />
         </div>
 
-        {/* Receipt Photo Attachment */}
-        <div className="flex flex-col gap-1">
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            ref={fileInputRef}
-            onChange={handleFileSelect}
-            className="hidden"
-          />
-
-          {previewUrl ? (
-            <div className="relative rounded-2xl overflow-hidden border border-border-default bg-subtle h-24 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewUrl}
-                alt="Receipt"
-                className="h-full object-contain"
-              />
-              <button
-                type="button"
-                onClick={removeAttachment}
-                className="absolute right-2 top-2 p-1.5 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 transition-colors cursor-pointer"
-                title="Remove"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center justify-center gap-2 min-h-[44px] py-2.5 rounded-xl border border-dashed border-border-strong hover:border-txt-muted text-xs font-semibold text-txt-secondary hover:text-txt-main bg-subtle transition-colors cursor-pointer active:scale-98"
-            >
-              <Camera size={15} />
-              <span>{isCompressing ? "Compressing..." : "Attach Receipt Photo"}</span>
-            </button>
-          )}
-        </div>
+        <ReceiptAttachmentField
+          previewUrl={previewUrl}
+          isCompressing={isCompressing}
+          onFileSelect={handleFileSelect}
+          onRemove={removeAttachment}
+        />
       </form>
     </ResponsiveModal>
   );

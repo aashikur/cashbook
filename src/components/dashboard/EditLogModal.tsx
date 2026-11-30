@@ -9,12 +9,11 @@ import { useAppStore } from "@/store/app-store";
 import { useSession } from "@/lib/auth-client";
 import CategoryPillSelector from "./CategoryPillSelector";
 import DateTimeInlineBar from "./DateTimeInlineBar";
+import ReceiptAttachmentField from "./ReceiptAttachmentField";
 import ResponsiveModal from "@/components/ui/ResponsiveModal";
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  Camera,
-  Trash2,
 } from "lucide-react";
 
 interface EditLogModalProps {
@@ -140,6 +139,10 @@ export default function EditLogModal({
     if (!log) return;
     if (activeOrg?.role !== "admin") {
       setError("Forbidden: Only business editors can modify transactions");
+      return;
+    }
+    if (!logDate) {
+      setError("Please select a valid date");
       return;
     }
 
@@ -309,7 +312,7 @@ export default function EditLogModal({
         </div>
       )}
 
-      <form id="edit-log-form" onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-4">
+      <form id="edit-log-form" noValidate onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-4">
         {/* Compact Date (left) & Time (right) Row */}
         <DateTimeInlineBar
           logDate={logDate}
@@ -376,59 +379,13 @@ export default function EditLogModal({
           />
         </div>
 
-        {/* Receipt Photo Attachment */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-            Receipt Photo <span className="normal-case font-normal text-txt-muted">(Optional)</span>
-          </label>
-          {activePreviewUrl ? (
-            <div className="relative flex items-center gap-3 p-2.5 bg-subtle border border-border-default rounded-xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={activePreviewUrl}
-                alt="Receipt preview"
-                className="w-12 h-12 rounded-lg object-cover border border-border-default shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-txt-main truncate">
-                  {attachedBlob ? "New receipt attached" : "Attached receipt"}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
-                >
-                  Replace photo
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={removeAttachment}
-                title="Remove receipt photo"
-                className="p-2 rounded-lg text-cash-out hover:bg-cash-out-light transition-colors cursor-pointer"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isCompressing}
-              className="flex items-center justify-center gap-2 py-2.5 px-3 bg-subtle hover:bg-canvas border border-dashed border-border-default rounded-xl text-xs font-semibold text-txt-secondary transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <Camera size={15} />
-              <span>{isCompressing ? "Compressing..." : "Attach Receipt Photo"}</span>
-            </button>
-          )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileSelect}
-            className="hidden"
-          />
-        </div>
+        <ReceiptAttachmentField
+          previewUrl={activePreviewUrl}
+          isCompressing={isCompressing}
+          statusLabel={attachedBlob ? "New receipt attached" : "Attached receipt"}
+          onFileSelect={handleFileSelect}
+          onRemove={removeAttachment}
+        />
       </form>
     </ResponsiveModal>
   );
