@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback, useId } from "react";
 import { useAppStore } from "@/store/app-store";
+import { useSession } from "@/lib/auth-client";
 import { localDb } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
 import { compressReceiptImage } from "@/lib/image-compression";
@@ -37,6 +38,8 @@ export default function QuickAddLogModal({
   } = useAppStore();
 
   const currentOrgId = orgId || activeOrg?.id;
+  const { data: session } = useSession();
+  const currentUserName = session?.user?.name || session?.user?.email || undefined;
 
   const [amount, setAmount] = useState("");
   const [expenseId, setExpenseId] = useState(
@@ -331,7 +334,8 @@ export default function QuickAddLogModal({
       fiscalYear: year,
       fiscalMonth: month,
       attachments,
-      loggedBy: "current_user",
+      loggedBy: session?.user?.id || "current_user",
+      loggedByName: currentUserName,
       createdAt: entryTimestamp,
       updatedAt: now,
       syncStatus: navigator.onLine ? "synced" : "pending",

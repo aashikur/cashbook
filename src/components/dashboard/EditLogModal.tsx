@@ -1,15 +1,20 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { localDb } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
+import { compressReceiptImage } from "@/lib/image-compression";
+import { uploadReceiptAttachment } from "@/lib/receipt-upload";
 import { useAppStore } from "@/store/app-store";
+import { useSession } from "@/lib/auth-client";
 import CategoryPillSelector from "./CategoryPillSelector";
 import DateTimeInlineBar from "./DateTimeInlineBar";
 import ResponsiveModal from "@/components/ui/ResponsiveModal";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Camera,
+  Trash2,
 } from "lucide-react";
 
 interface EditLogModalProps {
@@ -38,6 +43,8 @@ export default function EditLogModal({
   log,
 }: EditLogModalProps) {
   const { activeOrg } = useAppStore();
+  const { data: session } = useSession();
+  const currentUserName = session?.user?.name || session?.user?.email || undefined;
 
   const [type, setType] = useState<"in" | "out">("out");
   const [amount, setAmount] = useState("");
@@ -46,8 +53,15 @@ export default function EditLogModal({
   const [logDate, setLogDate] = useState("");
   const [logTime, setLogTime] = useState("12:00");
   const [customCategories, setCustomCategories] = useState<string[]>([]);
+  const [existingAttachments, setExistingAttachments] = useState<
+    Array<{ key: string; url: string; mimeType: string; sizeBytes?: number }>
+  >([]);
+  const [attachedBlob, setAttachedBlob] = useState<Blob | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Populate data when log changes
   useEffect(() => {
@@ -65,6 +79,10 @@ export default function EditLogModal({
     setLogDate(log.logDate || new Date().toISOString().slice(0, 10));
     const now = new Date();
     setLogTime(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+    setExistingAttachments(log.attachments || []);
+    setAttachedBlob(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setError("");
   }, [log]);
 
@@ -88,6 +106,34 @@ export default function EditLogModal({
 
   const currencySymbol = activeOrg?.currency === "BDT" ? "৳" : "$";
   const isIn = type === "in";
+  const activePreviewUrl = previewUrl || existingAttachments[0]?.url || null;
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsCompressing(true);
+    setError("");
+    try {
+      const { blob } = await compressReceiptImage(file);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setAttachedBlob(blob);
+      setPreviewUrl(URL.createObjectURL(blob));
+    } catch (err) {
+      console.error("Compression error:", err);
+      setError("Failed to compress receipt photo");
+    } finally {
+      setIsCompressing(false);
+    }
+  }
+
+  function removeAttachment() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setAttachedBlob(null);
+    setPreviewUrl(null);
+    setExistingAttachments([]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -112,6 +158,25 @@ export default function EditLogModal({
     const newSigned = type === "in" ? newAmountPaisa : -newAmountPaisa;
     const deltaSigned = newSigned - oldSigned;
     const now = new Date().toISOString();
+    const [year, month] = logDate.split("-").map(Number);
+
+    let finalAttachments = existingAttachments.map((att) => ({
+      ...att,
+      sizeBytes: att.sizeBytes ?? 0,
+    }));
+
+    if (attachedBlob && navigator.onLine) {
+      const uploaded = await uploadReceiptAttachment(
+        orgId,
+        log.id,
+        attachedBlob,
+        year,
+        month
+      );
+      if (uploaded) {
+        finalAttachments = [uploaded];
+      }
+    }
 
     const patchPayload = {
       type,
@@ -119,12 +184,15 @@ export default function EditLogModal({
       amountPaisa: newAmountPaisa,
       note: note.trim(),
       logDate,
+      attachments: finalAttachments,
     };
 
     try {
       // 1. Optimistic update local Dexie database
       await localDb.dailyLogs.update(log.id, {
         ...patchPayload,
+        updatedBy: session?.user?.id,
+        updatedByName: currentUserName,
         updatedAt: now,
       });
 
@@ -196,7 +264,7 @@ export default function EditLogModal({
         <button
           type="submit"
           form="edit-log-form"
-          disabled={loading}
+          disabled={loading || isCompressing}
           className={`w-full min-h-[46px] py-3 rounded-xl font-bold text-sm text-white shadow-sm active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 ${
             isIn
               ? "bg-cash-in hover:bg-cash-in-hover shadow-cash-in/25"
@@ -305,6 +373,60 @@ export default function EditLogModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors"
+          />
+        </div>
+
+        {/* Receipt Photo Attachment */}
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
+            Receipt Photo <span className="normal-case font-normal text-txt-muted">(Optional)</span>
+          </label>
+          {activePreviewUrl ? (
+            <div className="relative flex items-center gap-3 p-2.5 bg-subtle border border-border-default rounded-xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activePreviewUrl}
+                alt="Receipt preview"
+                className="w-12 h-12 rounded-lg object-cover border border-border-default shrink-0"
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-txt-main truncate">
+                  {attachedBlob ? "New receipt attached" : "Attached receipt"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  Replace photo
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={removeAttachment}
+                title="Remove receipt photo"
+                className="p-2 rounded-lg text-cash-out hover:bg-cash-out-light transition-colors cursor-pointer"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isCompressing}
+              className="flex items-center justify-center gap-2 py-2.5 px-3 bg-subtle hover:bg-canvas border border-dashed border-border-default rounded-xl text-xs font-semibold text-txt-secondary transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Camera size={15} />
+              <span>{isCompressing ? "Compressing..." : "Attach Receipt Photo"}</span>
+            </button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileSelect}
+            className="hidden"
           />
         </div>
       </form>
