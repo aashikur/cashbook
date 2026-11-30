@@ -8,6 +8,7 @@ import AppHeader from "@/components/layout/AppHeader";
 import BottomNav from "@/components/layout/BottomNav";
 import UserProfileModal from "@/components/dashboard/UserProfileModal";
 import ArchivedBooksModal from "@/components/dashboard/ArchivedBooksModal";
+import ManageHelpModal from "@/components/dashboard/ManageHelpModal";
 import ManageCategoriesModal, {
   CustomCategoryItem,
 } from "@/components/dashboard/ManageCategoriesModal";
@@ -23,6 +24,7 @@ import {
   Building2,
   ChevronRight,
   FileText,
+  HelpCircle,
   Lock,
   LogOut,
   ShieldCheck,
@@ -141,6 +143,7 @@ export default function SettingsPage({ params }: PageProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
+  const [isHelpManageOpen, setIsHelpManageOpen] = useState(false);
 
   // Sync activeOrg with route orgId on direct navigation/reload
   useEffect(() => {
@@ -442,6 +445,13 @@ export default function SettingsPage({ params }: PageProps) {
                 subtitle="Platform-wide users & business telemetry"
                 href="/admin"
               />
+              <SettingsRow
+                icon={<HelpCircle size={18} />}
+                iconBgClass="bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400"
+                label="Help & FAQs Management"
+                subtitle="Create video tutorials, categories & Q&A guides"
+                onClick={() => setIsHelpManageOpen(true)}
+              />
             </div>
           </section>
         )}
@@ -493,6 +503,13 @@ export default function SettingsPage({ params }: PageProps) {
         orgId={orgId}
         canManage={isAdmin}
       />
+
+      {isSuperAdmin && (
+        <ManageHelpModal
+          isOpen={isHelpManageOpen}
+          onClose={() => setIsHelpManageOpen(false)}
+        />
+      )}
 
       <BottomNav />
     </div>
