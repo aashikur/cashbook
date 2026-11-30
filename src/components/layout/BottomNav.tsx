@@ -8,7 +8,14 @@ import { BookOpen, HelpCircle, Settings } from "lucide-react";
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { activeOrg } = useAppStore();
+  const { activeOrg, orgs } = useAppStore();
+
+  // Multi-tier orgId resolution: Active Store -> URL Route Context -> First Available Workspace
+  const routeOrgId = pathname.match(/^\/orgs\/([^/]+)/)?.[1];
+  const targetOrgId = activeOrg?.id || routeOrgId || orgs[0]?.id;
+
+  const helpHref = targetOrgId ? `/orgs/${targetOrgId}/help` : "/dashboard";
+  const settingsHref = targetOrgId ? `/orgs/${targetOrgId}/settings` : "/dashboard";
 
   const isBooksActive =
     pathname === "/dashboard" ||
@@ -45,7 +52,7 @@ export default function BottomNav() {
 
         {/* Tab 2: Help & Support */}
         <Link
-          href={activeOrg ? `/orgs/${activeOrg.id}/help` : "/dashboard"}
+          href={helpHref}
           className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-colors ${
             isHelpActive
               ? "text-primary"
@@ -58,7 +65,7 @@ export default function BottomNav() {
 
         {/* Tab 3: Settings Hub */}
         <Link
-          href={activeOrg ? `/orgs/${activeOrg.id}/settings` : "/dashboard"}
+          href={settingsHref}
           className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-colors ${
             isSettingsActive
               ? "text-primary"
