@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useId } from "react";
 import { useAppStore } from "@/store/app-store";
 import { localDb } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
@@ -65,6 +65,7 @@ export default function QuickAddLogModal({
   const [error, setError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formId = useId();
 
   // Sync activeExpenseId from store or fixedExpenseId if changed
   useEffect(() => {
@@ -74,6 +75,13 @@ export default function QuickAddLogModal({
       setExpenseId(activeExpenseId);
     }
   }, [fixedExpenseId, activeExpenseId]);
+
+  // Clear stale validation errors whenever the modal opens
+  useEffect(() => {
+    if (isAddLogOpen) {
+      setError("");
+    }
+  }, [isAddLogOpen]);
 
   // Load custom categories from Dexie cache and server
   const loadCategories = useCallback(() => {
@@ -174,6 +182,10 @@ export default function QuickAddLogModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!logDate) {
+      setError("Please select a valid date");
+      return;
+    }
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       setError("Please enter a valid positive amount");
@@ -403,7 +415,7 @@ export default function QuickAddLogModal({
       footer={
         <button
           type="submit"
-          form="quick-add-log-form"
+          form={formId}
           disabled={loading || isCompressing}
           className={`w-full min-h-[46px] py-3 rounded-xl font-bold text-sm text-white shadow-sm active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 ${
             isIn
@@ -425,7 +437,7 @@ export default function QuickAddLogModal({
         </div>
       )}
 
-      <form id="quick-add-log-form" onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-4">
+      <form id={formId} noValidate onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-4">
         {/* Compact Date (left) & Time (right) Row */}
         <DateTimeInlineBar
           logDate={logDate}
