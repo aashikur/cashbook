@@ -424,7 +424,7 @@ export default function SettingsPage({ params }: PageProps) {
 
             <SettingsRow
               icon={<FileText size={18} />}
-              iconBgClass="bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
+              iconBgClass="bg-blue-50 text-blue-600"
               label="Download Reports"
               subtitle="Cash flow analytics, summaries & statement export"
               href={`/orgs/${orgId}/reports`}
@@ -479,7 +479,7 @@ export default function SettingsPage({ params }: PageProps) {
               />
               <SettingsRow
                 icon={<HelpCircle size={18} />}
-                iconBgClass="bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400"
+                iconBgClass="bg-purple-50 text-purple-600"
                 label="Help & FAQs Management"
                 subtitle="Create video tutorials, categories & Q&A guides"
                 onClick={() => setIsHelpManageOpen(true)}
@@ -493,7 +493,7 @@ export default function SettingsPage({ params }: PageProps) {
           {canLeaveOrg && (
             <SettingsRow
               icon={<LogOut size={18} />}
-              iconBgClass="bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
+              iconBgClass="bg-amber-50 text-amber-600"
               label="Leave Business"
               subtitle={`Remove yourself from ${currentOrg?.name || "this business"}`}
               onClick={handleLeaveOrg}
