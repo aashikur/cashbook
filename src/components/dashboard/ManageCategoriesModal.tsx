@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { localDb } from "@/lib/local-db";
+import { enqueueSyncItem } from "@/lib/sync-service";
 import { DEFAULT_CATEGORIES, getCategoryIcon } from "@/lib/categories";
 import {
   Check,
@@ -76,12 +77,41 @@ export default function ManageCategoriesModal({
         updatedAt: now,
       });
 
-      // 2. Server write
-      await fetch(`/api/v1/orgs/${orgId}/categories`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: newId, name: trimmed }),
-      });
+      // 2. Server write (or enqueue offline sync)
+      if (navigator.onLine) {
+        try {
+          const res = await fetch(`/api/v1/orgs/${orgId}/categories`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: newId, name: trimmed }),
+          });
+          if (!res.ok && res.status !== 409) {
+            await enqueueSyncItem({
+              entityType: "category",
+              entityId: newId,
+              operation: "CREATE",
+              orgId,
+              payload: { name: trimmed, icon: "Tag" },
+            });
+          }
+        } catch {
+          await enqueueSyncItem({
+            entityType: "category",
+            entityId: newId,
+            operation: "CREATE",
+            orgId,
+            payload: { name: trimmed, icon: "Tag" },
+          });
+        }
+      } else {
+        await enqueueSyncItem({
+          entityType: "category",
+          entityId: newId,
+          operation: "CREATE",
+          orgId,
+          payload: { name: trimmed, icon: "Tag" },
+        });
+      }
 
       setNewCatName("");
       onCategoriesChanged?.();
@@ -124,12 +154,41 @@ export default function ManageCategoriesModal({
         });
       }
 
-      // 2. Server update
-      await fetch(`/api/v1/orgs/${orgId}/categories/${cat.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed }),
-      });
+      // 2. Server update (or enqueue offline sync)
+      if (navigator.onLine) {
+        try {
+          const res = await fetch(`/api/v1/orgs/${orgId}/categories/${cat.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: trimmed }),
+          });
+          if (!res.ok) {
+            await enqueueSyncItem({
+              entityType: "category",
+              entityId: cat.id,
+              operation: "UPDATE",
+              orgId,
+              payload: { name: trimmed },
+            });
+          }
+        } catch {
+          await enqueueSyncItem({
+            entityType: "category",
+            entityId: cat.id,
+            operation: "UPDATE",
+            orgId,
+            payload: { name: trimmed },
+          });
+        }
+      } else {
+        await enqueueSyncItem({
+          entityType: "category",
+          entityId: cat.id,
+          operation: "UPDATE",
+          orgId,
+          payload: { name: trimmed },
+        });
+      }
 
       setEditingId(null);
       onCategoriesChanged?.();
@@ -172,10 +231,39 @@ export default function ManageCategoriesModal({
         });
       }
 
-      // 2. Server delete
-      await fetch(`/api/v1/orgs/${orgId}/categories/${cat.id}`, {
-        method: "DELETE",
-      });
+      // 2. Server delete (or enqueue offline sync)
+      if (navigator.onLine) {
+        try {
+          const res = await fetch(`/api/v1/orgs/${orgId}/categories/${cat.id}`, {
+            method: "DELETE",
+          });
+          if (!res.ok && res.status !== 404) {
+            await enqueueSyncItem({
+              entityType: "category",
+              entityId: cat.id,
+              operation: "DELETE",
+              orgId,
+              payload: {},
+            });
+          }
+        } catch {
+          await enqueueSyncItem({
+            entityType: "category",
+            entityId: cat.id,
+            operation: "DELETE",
+            orgId,
+            payload: {},
+          });
+        }
+      } else {
+        await enqueueSyncItem({
+          entityType: "category",
+          entityId: cat.id,
+          operation: "DELETE",
+          orgId,
+          payload: {},
+        });
+      }
 
       onCategoriesChanged?.();
     } catch {

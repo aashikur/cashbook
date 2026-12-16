@@ -70,7 +70,7 @@ export type LocalDailyLog = {
 
 export type SyncQueueItem = {
   id?: number; // auto-increment PK
-  entityType: "expense" | "daily_log";
+  entityType: "expense" | "daily_log" | "category";
   entityId: string;
   operation: "CREATE" | "UPDATE" | "DELETE";
   orgId: string;

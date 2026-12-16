@@ -9,10 +9,17 @@ import { AlertTriangle, Archive, Trash2, Info, X } from "lucide-react";
 export default function ConfirmDialog() {
   const { isOpen, options, handleConfirm, handleCancel } = useConfirmStore();
   const [mounted, setMounted] = useState(false);
+  const [confirmInput, setConfirmInput] = useState("");
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      setConfirmInput("");
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,6 +50,9 @@ export default function ConfirmDialog() {
 
   const isDanger = options.variant === "danger";
   const isWarning = options.variant === "warning";
+  const requiresMatch = Boolean(options.confirmInputMatch);
+  const isConfirmDisabled =
+    requiresMatch && confirmInput.trim() !== options.confirmInputMatch?.trim();
 
   return createPortal(
     <div
@@ -86,6 +96,29 @@ export default function ConfirmDialog() {
           </div>
         </div>
 
+        {requiresMatch && (
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[11px] font-semibold text-txt-secondary">
+              Type{" "}
+              <span className="font-bold text-txt-main select-all">
+                {options.confirmInputMatch}
+              </span>{" "}
+              to confirm
+            </label>
+            <input
+              type="text"
+              autoFocus
+              autoComplete="off"
+              value={confirmInput}
+              onChange={(e) => setConfirmInput(e.target.value)}
+              placeholder={
+                options.confirmInputPlaceholder || options.confirmInputMatch
+              }
+              className="w-full bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-sm text-txt-main placeholder:text-txt-muted focus:outline-none focus:bg-surface focus:border-cash-out transition-colors"
+            />
+          </div>
+        )}
+
         <div className="flex items-center gap-2.5 pt-2">
           {!options.hideCancel && (
             <button
@@ -99,8 +132,9 @@ export default function ConfirmDialog() {
           <button
             type="button"
             onClick={handleConfirm}
-            autoFocus
-            className={`flex-1 min-h-[46px] py-2.5 rounded-xl font-bold text-xs text-white shadow-md active:scale-[0.98] transition-all cursor-pointer touch-manipulation ${
+            disabled={isConfirmDisabled}
+            autoFocus={!requiresMatch}
+            className={`flex-1 min-h-[46px] py-2.5 rounded-xl font-bold text-xs text-white shadow-md active:scale-[0.98] transition-all cursor-pointer touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 ${
               isDanger
                 ? "bg-cash-out hover:bg-rose-700 shadow-rose-500/20"
                 : isWarning

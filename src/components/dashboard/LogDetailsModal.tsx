@@ -8,6 +8,7 @@ import ResponsiveModal from "@/components/ui/ResponsiveModal";
 import {
   Calendar,
   Clock,
+  CloudOff,
   Edit2,
   FileText,
   Image as ImageIcon,
@@ -52,10 +53,15 @@ export default function LogDetailsModal({
   const CategoryIcon = getCategoryIcon(log.category);
   const hasReceipt = log.attachments && log.attachments.length > 0;
   const isEdited =
-    Boolean(log.updatedBy) ||
-    (log.createdAt &&
-      log.updatedAt &&
-      new Date(log.updatedAt).getTime() - new Date(log.createdAt).getTime() > 2000);
+    Boolean(log.updatedBy) &&
+    Boolean(
+      log.createdAt &&
+        log.updatedAt &&
+        Math.abs(new Date(log.updatedAt).getTime() - new Date(log.createdAt).getTime()) > 2000
+    );
+  const isOfflinePending =
+    log.syncStatus === "pending" || log.syncStatus === "syncing";
+  const isSyncFailed = log.syncStatus === "failed";
 
   return (
     <ResponsiveModal
@@ -167,6 +173,25 @@ export default function LogDetailsModal({
             </span>
             <span className="font-semibold text-txt-main">{log.logDate}</span>
           </div>
+
+          {(isOfflinePending || isSyncFailed) && (
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3">
+              <span className="text-txt-secondary flex items-center gap-2">
+                <CloudOff size={14} className={isSyncFailed ? "text-cash-out" : "text-amber-600"} />
+                <span>Sync Status</span>
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  isSyncFailed
+                    ? "bg-cash-out-light text-cash-out border-cash-out-border"
+                    : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+                }`}
+              >
+                <CloudOff size={11} />
+                <span>{isSyncFailed ? "Sync Failed" : "Saved Offline (Pending Sync)"}</span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

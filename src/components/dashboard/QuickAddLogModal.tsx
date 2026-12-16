@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback, useId } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { useAppStore } from "@/store/app-store";
 import { useSession } from "@/lib/auth-client";
-import { localDb } from "@/lib/local-db";
+import { localDb, LocalCategory } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
 import { compressReceiptImage } from "@/lib/image-compression";
 import { uploadReceiptAttachment } from "@/lib/receipt-upload";
 import CategoryPillSelector from "./CategoryPillSelector";
+import { CustomCategoryItem } from "./ManageCategoriesModal";
 import DateTimeInlineBar from "./DateTimeInlineBar";
 import ReceiptAttachmentField from "./ReceiptAttachmentField";
 import ResponsiveModal from "@/components/ui/ResponsiveModal";
@@ -44,7 +46,6 @@ export default function QuickAddLogModal({
     fixedExpenseId || activeExpenseId || ""
   );
   const [category, setCategory] = useState("General");
-  const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [logDate, setLogDate] = useState(
     selectedDate || new Date().toISOString().slice(0, 10)
@@ -84,36 +85,40 @@ export default function QuickAddLogModal({
     }
   }, [isAddLogOpen]);
 
-  // Load custom categories from Dexie cache and server
+  // Reactive custom categories from Dexie cache + background server sync
+  const cachedCategories = useLiveQuery(
+    () =>
+      currentOrgId
+        ? localDb.categories.where("orgId").equals(currentOrgId).toArray()
+        : Promise.resolve([] as LocalCategory[]),
+    [currentOrgId]
+  );
+
+  const customCategories: CustomCategoryItem[] = (cachedCategories || []).map(
+    (c) => ({
+      id: c.id,
+      name: c.name,
+      icon: c.icon,
+    })
+  );
+
   const loadCategories = useCallback(() => {
-    if (!currentOrgId) return;
-    localDb.categories
-      .where("orgId")
-      .equals(currentOrgId)
-      .toArray()
-      .then((cats) => {
-        if (cats.length > 0) {
-          setCustomCategories(cats.map((c) => c.name));
+    if (!currentOrgId || !navigator.onLine) return;
+    fetch(`/api/v1/orgs/${currentOrgId}/categories`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (res) => {
+        if (res?.data) {
+          for (const item of res.data) {
+            await localDb.categories.put({
+              id: item.id,
+              orgId: currentOrgId,
+              name: item.name,
+              icon: item.icon || "Tag",
+              createdAt: item.createdAt || new Date().toISOString(),
+              updatedAt: item.updatedAt || new Date().toISOString(),
+            });
+          }
         }
-        fetch(`/api/v1/orgs/${currentOrgId}/categories`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then(async (res) => {
-            if (res?.data) {
-              const names = res.data.map((c: { id: string; name: string }) => c.name);
-              setCustomCategories(names);
-              for (const item of res.data) {
-                await localDb.categories.put({
-                  id: item.id,
-                  orgId: currentOrgId,
-                  name: item.name,
-                  icon: item.icon || "Tag",
-                  createdAt: item.createdAt || new Date().toISOString(),
-                  updatedAt: item.updatedAt || new Date().toISOString(),
-                });
-              }
-            }
-          })
-          .catch(() => {});
       })
       .catch(() => {});
   }, [currentOrgId]);
@@ -479,37 +484,11 @@ export default function QuickAddLogModal({
           </div>
         </div>
 
-        {/* Book / Ledger selector - hidden when already inside a book or if only 1 book */}
-        {!fixedExpenseId && availableExpenses.length > 1 && (
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-txt-secondary">
-              Book / Ledger
-            </label>
-            <select
-              required
-              value={expenseId}
-              onChange={(e) => setExpenseId(e.target.value)}
-              className="bg-subtle border border-border-default rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-medium text-txt-main focus:outline-none focus:bg-surface focus:border-primary transition-colors cursor-pointer"
-            >
-              {availableExpenses.map((exp) => (
-                <option key={exp.id} value={exp.id}>
-                  {exp.title}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
         {/* Quick Category Selection (Pills + On-The-Fly Custom "+ New" + Manage ✏️) */}
         <CategoryPillSelector
           selectedCategory={category}
           onSelectCategory={setCategory}
           availableCustomCategories={customCategories}
-          onAddCustomCategory={(newCat) => {
-            setCustomCategories((prev) =>
-              prev.includes(newCat) ? prev : [...prev, newCat]
-            );
-          }}
           orgId={currentOrgId}
           onCategoriesChanged={loadCategories}
         />

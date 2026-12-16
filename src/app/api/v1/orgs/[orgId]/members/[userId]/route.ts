@@ -64,11 +64,20 @@ export async function PATCH(req: NextRequest, { params }: RouteProps) {
   }
 }
 
-// DELETE /api/v1/orgs/:orgId/members/:userId (Admin only)
+// DELETE /api/v1/orgs/:orgId/members/:userId (Admin removes any member, or any member removes themselves)
 export async function DELETE(_req: NextRequest, { params }: RouteProps) {
   const { orgId, userId } = await params;
-  const authRes = await requireOrgMember(orgId, "admin");
+  // First verify caller is an active member of the org
+  const authRes = await requireOrgMember(orgId);
   if (!authRes.success) return authRes.response;
+
+  const isSelfRemoval = authRes.context.userId === userId;
+  if (!isSelfRemoval && authRes.context.role !== "admin") {
+    return NextResponse.json(
+      { success: false, error: "Forbidden: Only admins can remove other members." },
+      { status: 403 }
+    );
+  }
 
   const org = await db.query.organizations.findFirst({
     where: eq(organizations.id, orgId),
@@ -76,7 +85,12 @@ export async function DELETE(_req: NextRequest, { params }: RouteProps) {
 
   if (org && org.ownerId === userId) {
     return NextResponse.json(
-      { success: false, error: "Cannot remove organization owner." },
+      {
+        success: false,
+        error: isSelfRemoval
+          ? "Organization owner cannot leave. Delete the business instead."
+          : "Cannot remove organization owner.",
+      },
       { status: 400 }
     );
   }
@@ -85,5 +99,10 @@ export async function DELETE(_req: NextRequest, { params }: RouteProps) {
     .delete(orgMembers)
     .where(and(eq(orgMembers.orgId, orgId), eq(orgMembers.userId, userId)));
 
-  return NextResponse.json({ success: true, message: "Member removed successfully" });
+  return NextResponse.json({
+    success: true,
+    message: isSelfRemoval
+      ? "You have left the organization"
+      : "Member removed successfully",
+  });
 }

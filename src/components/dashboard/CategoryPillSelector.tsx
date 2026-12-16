@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { DEFAULT_CATEGORIES, getCategoryIcon } from "@/lib/categories";
+import { localDb } from "@/lib/local-db";
+import { enqueueSyncItem } from "@/lib/sync-service";
 import ManageCategoriesModal, { CustomCategoryItem } from "./ManageCategoriesModal";
 import { Plus, Check, X, SlidersHorizontal } from "lucide-react";
 
@@ -24,6 +26,7 @@ export default function CategoryPillSelector({
 }: CategoryPillSelectorProps) {
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newCatName, setNewCatName] = useState("");
+  const [isSavingNew, setIsSavingNew] = useState(false);
   const [isManageModalOpen, setIsManageModalOpen] = useState(false);
 
   // Normalize custom categories to standard CustomCategoryItem structure
@@ -42,14 +45,93 @@ export default function CategoryPillSelector({
         )
     );
 
-  function handleCreateNew(e: React.FormEvent) {
+  async function handleCreateNew(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = newCatName.trim();
-    if (!trimmed) return;
-    onSelectCategory(trimmed);
-    onAddCustomCategory?.(trimmed);
-    setNewCatName("");
-    setIsAddingNew(false);
+    if (!trimmed || isSavingNew) return;
+
+    // If it matches an existing default or custom category, just select it
+    const existingDefault = DEFAULT_CATEGORIES.find(
+      (def) => def.id.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (existingDefault) {
+      onSelectCategory(existingDefault.id);
+      setNewCatName("");
+      setIsAddingNew(false);
+      return;
+    }
+
+    const existingCustom = normalizedCustomCats.find(
+      (c) => c.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (existingCustom) {
+      onSelectCategory(existingCustom.name);
+      setNewCatName("");
+      setIsAddingNew(false);
+      return;
+    }
+
+    setIsSavingNew(true);
+    const newId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    try {
+      if (orgId) {
+        // 1. Optimistic local Dexie write so it persists immediately & appears in Manage Categories
+        await localDb.categories.put({
+          id: newId,
+          orgId,
+          name: trimmed,
+          icon: "Tag",
+          createdAt: now,
+          updatedAt: now,
+        });
+
+        // 2. Persist to server (or enqueue for offline sync)
+        if (navigator.onLine) {
+          try {
+            const res = await fetch(`/api/v1/orgs/${orgId}/categories`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: newId, name: trimmed }),
+            });
+            if (!res.ok && res.status !== 409) {
+              await enqueueSyncItem({
+                entityType: "category",
+                entityId: newId,
+                operation: "CREATE",
+                orgId,
+                payload: { name: trimmed, icon: "Tag" },
+              });
+            }
+          } catch {
+            await enqueueSyncItem({
+              entityType: "category",
+              entityId: newId,
+              operation: "CREATE",
+              orgId,
+              payload: { name: trimmed, icon: "Tag" },
+            });
+          }
+        } else {
+          await enqueueSyncItem({
+            entityType: "category",
+            entityId: newId,
+            operation: "CREATE",
+            orgId,
+            payload: { name: trimmed, icon: "Tag" },
+          });
+        }
+      }
+
+      onSelectCategory(trimmed);
+      onAddCustomCategory?.(trimmed);
+      onCategoriesChanged?.();
+      setNewCatName("");
+      setIsAddingNew(false);
+    } finally {
+      setIsSavingNew(false);
+    }
   }
 
   return (

@@ -621,7 +621,7 @@
                 "{{userId}}"
               ]
             },
-            "description": "Removes a member from the organization."
+            "description": "Removes a member from the organization (Admin only), or allows any non-owner member (Admin or Viewer) to remove themselves (leave organization)."
           },
           "response": []
         },

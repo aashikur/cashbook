@@ -97,6 +97,8 @@ export default function EditOrgModal() {
       cancelText: "Keep Business",
       variant: "danger",
       icon: "trash",
+      confirmInputMatch: orgToEdit.name,
+      confirmInputPlaceholder: `Type "${orgToEdit.name}"`,
     });
     if (!confirmed) return;
 

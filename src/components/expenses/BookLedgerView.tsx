@@ -31,6 +31,7 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  CloudOff,
   Edit2,
   FileText,
   Image as ImageIcon,
@@ -247,6 +248,9 @@ export default function BookLedgerView({
             fiscalMonth: item.fiscalMonth,
             attachments: item.attachments || [],
             loggedBy: item.loggedBy || "user",
+            loggedByName: item.loggedByName || undefined,
+            updatedBy: item.updatedBy || undefined,
+            updatedByName: item.updatedByName || undefined,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt,
             syncStatus: "synced",
@@ -1190,7 +1194,33 @@ export default function BookLedgerView({
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-primary-light text-primary">
                               {categoryLabel}
                             </span>
-                            {Boolean(log.updatedBy) && (
+                            {(log.syncStatus === "pending" || log.syncStatus === "syncing") && (
+                              <span
+                                title="Saved offline — will sync when online"
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded"
+                              >
+                                <CloudOff size={10} />
+                                <span>Offline</span>
+                              </span>
+                            )}
+                            {log.syncStatus === "failed" && (
+                              <span
+                                title="Sync failed"
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-cash-out bg-cash-out-light border border-cash-out-border px-1.5 py-0.5 rounded"
+                              >
+                                <CloudOff size={10} />
+                                <span>Sync Failed</span>
+                              </span>
+                            )}
+                            {Boolean(log.updatedBy) &&
+                              Boolean(
+                                log.createdAt &&
+                                  log.updatedAt &&
+                                  Math.abs(
+                                    new Date(log.updatedAt).getTime() -
+                                      new Date(log.createdAt).getTime()
+                                  ) > 2000
+                              ) && (
                               <span className="text-[10px] font-semibold text-amber-700 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded">
                                 Edited
                               </span>

@@ -8,6 +8,9 @@ export interface ConfirmDialogOptions {
   variant?: "danger" | "warning" | "info";
   icon?: "trash" | "archive" | "alert" | "info";
   hideCancel?: boolean;
+  /** When set, the user must type this exact string to enable the confirm button */
+  confirmInputMatch?: string;
+  confirmInputPlaceholder?: string;
 }
 
 interface ConfirmDialogState {

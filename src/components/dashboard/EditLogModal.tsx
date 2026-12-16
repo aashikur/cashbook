@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { localDb } from "@/lib/local-db";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { localDb, LocalCategory } from "@/lib/local-db";
 import { enqueueSyncItem } from "@/lib/sync-service";
 import { compressReceiptImage } from "@/lib/image-compression";
 import { uploadReceiptAttachment } from "@/lib/receipt-upload";
 import { useAppStore } from "@/store/app-store";
 import { useSession } from "@/lib/auth-client";
 import CategoryPillSelector from "./CategoryPillSelector";
+import { CustomCategoryItem } from "./ManageCategoriesModal";
 import DateTimeInlineBar from "./DateTimeInlineBar";
 import ReceiptAttachmentField from "./ReceiptAttachmentField";
 import ResponsiveModal from "@/components/ui/ResponsiveModal";
@@ -51,7 +53,6 @@ export default function EditLogModal({
   const [note, setNote] = useState("");
   const [logDate, setLogDate] = useState("");
   const [logTime, setLogTime] = useState("12:00");
-  const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [existingAttachments, setExistingAttachments] = useState<
     Array<{ key: string; url: string; mimeType: string; sizeBytes?: number }>
   >([]);
@@ -85,21 +86,47 @@ export default function EditLogModal({
     setError("");
   }, [log]);
 
-  // Load custom categories from Dexie
-  useEffect(() => {
-    if (!orgId) return;
-    localDb.dailyLogs
-      .where("orgId")
-      .equals(orgId)
-      .toArray()
-      .then((logs) => {
-        const unique = Array.from(
-          new Set(logs.map((l) => l.category).filter(Boolean) as string[])
-        );
-        setCustomCategories(unique);
+  // Reactive custom categories from Dexie cache + background server sync
+  const cachedCategories = useLiveQuery(
+    () =>
+      orgId
+        ? localDb.categories.where("orgId").equals(orgId).toArray()
+        : Promise.resolve([] as LocalCategory[]),
+    [orgId]
+  );
+
+  const customCategories: CustomCategoryItem[] = (cachedCategories || []).map(
+    (c) => ({
+      id: c.id,
+      name: c.name,
+      icon: c.icon,
+    })
+  );
+
+  const loadCategories = useCallback(() => {
+    if (!orgId || !navigator.onLine) return;
+    fetch(`/api/v1/orgs/${orgId}/categories`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (res) => {
+        if (res?.data) {
+          for (const item of res.data) {
+            await localDb.categories.put({
+              id: item.id,
+              orgId,
+              name: item.name,
+              icon: item.icon || "Tag",
+              createdAt: item.createdAt || new Date().toISOString(),
+              updatedAt: item.updatedAt || new Date().toISOString(),
+            });
+          }
+        }
       })
       .catch(() => {});
   }, [orgId]);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   if (!isOpen || !log) return null;
 
@@ -355,12 +382,8 @@ export default function EditLogModal({
           selectedCategory={category}
           onSelectCategory={setCategory}
           availableCustomCategories={customCategories}
-          onAddCustomCategory={(newCat) => {
-            setCustomCategories((prev) =>
-              prev.includes(newCat) ? prev : [...prev, newCat]
-            );
-          }}
           orgId={orgId}
+          onCategoriesChanged={loadCategories}
         />
 
         {/* Remarks (Optional) */}

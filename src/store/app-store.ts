@@ -7,6 +7,7 @@ export type OrgContext = {
   name: string;
   currency: string;
   role: "admin" | "viewer";
+  ownerId?: string;
 };
 
 type AppState = {

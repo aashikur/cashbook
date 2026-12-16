@@ -2,15 +2,19 @@
 
 import React, { useState, useEffect, useCallback, use } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AppHeader from "@/components/layout/AppHeader";
 import BottomNav from "@/components/layout/BottomNav";
 import { useAppStore, useStoreHydrated } from "@/store/app-store";
+import { useSession } from "@/lib/auth-client";
+import { leaveOrganizationAction } from "@/lib/org-actions";
 import { confirmDialog, alertDialog } from "@/store/confirm-store";
 import {
   ArrowLeft,
   Building2,
   Clock,
   Eye,
+  LogOut,
   Mail,
   ShieldCheck,
   Trash2,
@@ -33,6 +37,8 @@ interface MemberItem {
 
 export default function MembersPage({ params }: PageProps) {
   const { orgId } = use(params);
+  const router = useRouter();
+  const { data: session } = useSession();
   const { activeOrg, setActiveOrg } = useAppStore();
   const hasHydrated = useStoreHydrated();
 
@@ -64,6 +70,7 @@ export default function MembersPage({ params }: PageProps) {
               name: res.data.name,
               currency: res.data.currency || "USD",
               role: res.data.role || "viewer",
+              ownerId: res.data.ownerId,
             });
           }
         })
@@ -150,6 +157,30 @@ export default function MembersPage({ params }: PageProps) {
         "danger"
       );
     }
+  }
+
+  async function handleLeaveSelf() {
+    if (!session?.user?.id) return;
+    const confirmed = await confirmDialog({
+      title: "Leave Business?",
+      description: `Are you sure you want to remove yourself from "${activeOrg?.name || "this business"}"?\n\nYou will lose access to all organization ledgers unless invited again.`,
+      confirmText: "Leave Business",
+      cancelText: "Stay",
+      variant: "danger",
+      icon: "alert",
+    });
+    if (!confirmed) return;
+
+    const result = await leaveOrganizationAction(orgId, session.user.id);
+    if (!result.ok) {
+      await alertDialog(
+        "Unable to Leave",
+        result.error || "Failed to leave organization",
+        "warning"
+      );
+      return;
+    }
+    router.push("/dashboard");
   }
 
   async function handleRemoveMember(userId: string) {
@@ -433,17 +464,33 @@ export default function MembersPage({ params }: PageProps) {
                         </span>
                       )}
 
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveMember(member.userId)}
-                          className="relative min-w-[36px] min-h-[36px] rounded-xl text-txt-muted hover:text-cash-out hover:bg-cash-out-light active:scale-90 flex items-center justify-center transition-all cursor-pointer touch-manipulation before:absolute before:-inset-1.5 before:content-['']"
-                          title="Remove member"
-                          aria-label={`Remove ${member.userEmail}`}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      )}
+                      {session?.user?.id === member.userId &&
+                        activeOrg?.ownerId &&
+                        activeOrg.ownerId !== member.userId && (
+                          <button
+                            type="button"
+                            onClick={handleLeaveSelf}
+                            className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-cash-out bg-cash-out-light/60 hover:bg-cash-out-light border border-cash-out-border/60 active:scale-95 transition-all cursor-pointer touch-manipulation"
+                            title="Leave business"
+                          >
+                            <LogOut size={12} />
+                            <span>Leave</span>
+                          </button>
+                        )}
+
+                      {isAdmin &&
+                        session?.user?.id !== member.userId &&
+                        activeOrg?.ownerId !== member.userId && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMember(member.userId)}
+                            className="relative min-w-[36px] min-h-[36px] rounded-xl text-txt-muted hover:text-cash-out hover:bg-cash-out-light active:scale-90 flex items-center justify-center transition-all cursor-pointer touch-manipulation before:absolute before:-inset-1.5 before:content-['']"
+                            title="Remove member"
+                            aria-label={`Remove ${member.userEmail}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                     </div>
                   </div>
                 );

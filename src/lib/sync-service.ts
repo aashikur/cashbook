@@ -204,6 +204,44 @@ export async function processSyncQueue(): Promise<{
         } else {
           failed++;
         }
+      } else if (item.entityType === "category" && item.operation === "CREATE") {
+        const res = await fetch(`/api/v1/orgs/${item.orgId}/categories`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: item.entityId, ...item.payload }),
+        });
+
+        // 201 Created or 409 Conflict (already exists on server) are both safe to dequeue
+        if (res.ok || res.status === 409) {
+          await localDb.syncQueue.delete(item.id);
+          processed++;
+        } else {
+          failed++;
+        }
+      } else if (item.entityType === "category" && item.operation === "UPDATE") {
+        const res = await fetch(`/api/v1/orgs/${item.orgId}/categories/${item.entityId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item.payload),
+        });
+
+        if (res.ok || res.status === 404) {
+          await localDb.syncQueue.delete(item.id);
+          processed++;
+        } else {
+          failed++;
+        }
+      } else if (item.entityType === "category" && item.operation === "DELETE") {
+        const res = await fetch(`/api/v1/orgs/${item.orgId}/categories/${item.entityId}`, {
+          method: "DELETE",
+        });
+
+        if (res.ok || res.status === 404) {
+          await localDb.syncQueue.delete(item.id);
+          processed++;
+        } else {
+          failed++;
+        }
       }
     } catch (err) {
       console.error(`Sync queue item ${item.id} error:`, err);

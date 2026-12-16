@@ -48,7 +48,7 @@ The collection comes pre-configured with the following variables:
 | **Members** | `GET` | `/api/v1/orgs/:orgId/members` | Member | List organization members |
 | **Members** | `POST` | `/api/v1/orgs/:orgId/members` | Admin | Invite a user via email (creates pending invite) |
 | **Members** | `PATCH` | `/api/v1/orgs/:orgId/members/:userId` | Admin | Update member role (`admin` vs `viewer`) |
-| **Members** | `DELETE` | `/api/v1/orgs/:orgId/members/:userId` | Admin | Remove member from organization |
+| **Members** | `DELETE` | `/api/v1/orgs/:orgId/members/:userId` | Admin / Self | Remove member (Admin) or leave organization (Self, non-owner) |
 | **Invitations** | `GET` | `/api/v1/invitations` | Authenticated | List all pending invitations for user |
 | **Invitations** | `POST` | `/api/v1/invitations/:inviteId/accept` | Authenticated | Accept invitation and activate membership |
 | **Invitations** | `POST` | `/api/v1/invitations/:inviteId/decline` | Authenticated | Decline / revoke pending invitation |

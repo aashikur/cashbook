@@ -16,7 +16,8 @@ import { signOut, useSession } from "@/lib/auth-client";
 import { isSuperAdminEmail } from "@/lib/admin-constants";
 import { localDb } from "@/lib/local-db";
 import { useAppStore, useStoreHydrated } from "@/store/app-store";
-import { confirmDialog } from "@/store/confirm-store";
+import { confirmDialog, alertDialog } from "@/store/confirm-store";
+import { leaveOrganizationAction } from "@/lib/org-actions";
 import {
   Activity,
   Archive,
@@ -171,6 +172,7 @@ export default function SettingsPage({ params }: PageProps) {
               name: res.data.name,
               currency: res.data.currency || "USD",
               role: res.data.role || "viewer",
+              ownerId: res.data.ownerId,
             });
           }
         })
@@ -225,6 +227,11 @@ export default function SettingsPage({ params }: PageProps) {
       : orgs.find((o) => o.id === orgId) || null;
 
   const isAdmin = hasHydrated && currentOrg?.role === "admin";
+  const canLeaveOrg =
+    hasHydrated &&
+    Boolean(currentOrg?.ownerId) &&
+    Boolean(session?.user?.id) &&
+    currentOrg?.ownerId !== session?.user?.id;
   const isSuperAdmin = session?.user?.email
     ? isSuperAdminEmail(session.user.email)
     : false;
@@ -253,6 +260,31 @@ export default function SettingsPage({ params }: PageProps) {
 
     await signOut();
     router.push("/sign-in");
+  }
+
+  async function handleLeaveOrg() {
+    if (!session?.user?.id || !currentOrg) return;
+    const confirmed = await confirmDialog({
+      title: "Leave Business?",
+      description: `Are you sure you want to remove yourself from "${currentOrg.name}"?\n\nYou will lose access to its books and transactions unless invited again.`,
+      confirmText: "Leave Business",
+      cancelText: "Stay",
+      variant: "danger",
+      icon: "alert",
+    });
+    if (!confirmed) return;
+
+    const result = await leaveOrganizationAction(orgId, session.user.id);
+    if (!result.ok) {
+      await alertDialog(
+        "Unable to Leave",
+        result.error || "Failed to leave business",
+        "warning"
+      );
+      return;
+    }
+
+    router.push("/dashboard");
   }
 
   if (orgNotFound) {
@@ -456,8 +488,18 @@ export default function SettingsPage({ params }: PageProps) {
           </section>
         )}
 
-        {/* Section 4: Session Sign Out */}
-        <section className="bg-surface border-y sm:border border-border-default rounded-none sm:rounded-2xl shadow-none sm:shadow-xs overflow-hidden">
+        {/* Section 4: Leave Business (Invited/Added Members) & Session Sign Out */}
+        <section className="bg-surface border-y sm:border border-border-default rounded-none sm:rounded-2xl shadow-none sm:shadow-xs overflow-hidden divide-y divide-border-subtle">
+          {canLeaveOrg && (
+            <SettingsRow
+              icon={<LogOut size={18} />}
+              iconBgClass="bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
+              label="Leave Business"
+              subtitle={`Remove yourself from ${currentOrg?.name || "this business"}`}
+              onClick={handleLeaveOrg}
+              danger
+            />
+          )}
           <SettingsRow
             icon={<LogOut size={18} />}
             iconBgClass="bg-cash-out-light text-cash-out"

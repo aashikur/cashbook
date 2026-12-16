@@ -92,7 +92,20 @@ export default function AppHeader() {
                 name: data[0].name,
                 currency: data[0].currency,
                 role: data[0].role,
+                ownerId: data[0].ownerId,
               });
+            } else {
+              // Sync ownerId / role if missing or updated on server
+              const matched = data.find((o: OrgContext) => o.id === currentActive.id);
+              if (matched && (matched.ownerId !== currentActive.ownerId || matched.role !== currentActive.role)) {
+                setActiveOrg({
+                  ...currentActive,
+                  name: matched.name,
+                  currency: matched.currency,
+                  role: matched.role,
+                  ownerId: matched.ownerId,
+                });
+              }
             }
           } else {
             setActiveOrg(null);
